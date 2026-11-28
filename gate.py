@@ -48,7 +48,26 @@ def wake_due(now):
         return False
 
 
+def _state():
+    try:
+        return json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "paper_news_state.json")))
+    except Exception:
+        return None
+
+
+def rebuild_due():
+    """the saved account was made under older rules (it must be archived and replayed from the back-fill date), or candles are still waiting to be rebuilt from the real trades"""
+    st = _state()
+    if not st:
+        return False
+    if st.get("rules") != pn.RULES:
+        return True
+    return any(sl.get("status") == "missed" for sl in st.get("slots", {}).values())
+
+
 def decide(now):
+    if rebuild_due():
+        return True, 1800
     if report_due(now):
         return True, 240
     if asleep(now):
