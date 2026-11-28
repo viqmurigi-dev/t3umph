@@ -541,7 +541,7 @@ class Engine:
         self.state_path, self.csv_path = state_path, csv_path
         c = cfg["capital"]
         self.st = state or {"cash": c, "locked": 0.0, "peak": c, "chains": {}, "slots": {}, "slotmap": {}, "alerts": [], "trades": 0, "start_capital": c}
-        for k, v in (("rebates", []), ("takerfees", []), ("closed", []), ("eq_prev", None), ("rebate_unpaid", 0.0), ("rebate_paid", 0.0), ("rebate_lost", 0.0), ("next_cut", None), ("period_start", None), ("first_start", None), ("wake_at", None), ("last_seen", None), ("xpool", {"open": 0.0, "dly": 0.0}), ("rules", RULES)):
+        for k, v in (("rebates", []), ("takerfees", []), ("closed", []), ("eq_prev", None), ("rebate_unpaid", 0.0), ("rebate_paid", 0.0), ("rebate_lost", 0.0), ("next_cut", None), ("period_start", None), ("first_start", None), ("wake_at", None), ("last_seen", None), ("xpool", {"open": 0.0, "dly": 0.0}), ("rules", RULES), ("pnl_hist", [])):
             self.st.setdefault(k, v)
         d = os.path.dirname(os.path.abspath(csv_path))
         self.reb_csv, self.reb_log = os.path.join(d, "paper_news_rebates.csv"), os.path.join(d, "paper_news_rebates.log")
@@ -1067,6 +1067,7 @@ class Engine:
         s["status"] = "done"
         pos["res"], pos["pnl"], pos["eq1"] = res, round(pnl, 4), round(self.equity, 4)
         self.st["closed"].append([int(now), pos["n"], s["stream"], s["tf"], res, round(pnl, 4), 1 if pos.get("backfill") else 0])
+        self.st["pnl_hist"].append([int(now), round(pnl, 4)])            # ledger: lets a daily report of a PAST day show the equity of that day (back-fill)
         self.dirty = True
         if not pos.get("backfill"):
             self.ping(f"RESULT #{pos['n']} {s['tf']} {s['label']}: {res.upper()} {pnl:+.2f}; equity ${self.equity:.2f}"
@@ -1139,6 +1140,7 @@ class Engine:
             st["next_cut"], st["period_start"] = self.next_cut_after(now), int(now)
             self.dirty = True
             return
+        self._rnow = now
         while now >= st["next_cut"]:
             a, b = st["period_start"], st["next_cut"]
             rows = [r for r in st["rebates"] if a <= r[0] < b]
@@ -1188,8 +1190,9 @@ class Engine:
         news = sum(c[5] for c in cl if c[2] == "news")
         opn = sum(c[5] for c in cl if c[2] == "open")
         dly = sum(c[5] for c in cl if c[2] == "dly")
-        eq = self.equity
         start = st.get("start_capital", 100.0)
+        hist = now_ - b > 7200 if (now_ := getattr(self, "_rnow", None)) is not None else False       # a report of a past day (back-fill catch-up): show that day's equity, rebuilt from the ledger
+        eq = (start + sum(x[1] for x in st.get("pnl_hist", []) if x[0] < b) + st.get("rebate_paid", 0.0)) if hist else self.equity
         pend = sum(v["pend"] for v in st["chains"].values() if v["pend"] > 0)
         xp = sum(st.get("xpool", {}).values())
         nopen = sum(1 for sl in st["slots"].values() if sl["status"] == "open")
@@ -1199,7 +1202,8 @@ class Engine:
         bfs = f" [{len(bf)} of them back-filled from the real trades while the bot was off: PnL {sum(c[5] for c in bf):+.2f}]" if bf else ""
         line = (f"DAILY PNL, 24h to {hm_ke(b)} Nairobi: {len(cl)} trades closed ({cnt('hedged')} hedged, {cnt('miss_lose')} lost leg, {cnt('miss_win')} one leg + win, {cnt('no_fill')} no fill){bfs}; "
                 f"trade PnL {pnl:+.2f} (news {news:+.2f}, US open {opn:+.2f}, daily candle {dly:+.2f}; taker fees {tfee:.2f} already deducted) + maker rebate credited {paid:+.2f} (earned {rb:.2f}" + (f", forfeited {lost:.2f}: under the $1 minimum" if lost > 0 else "") + f") = day total {total:+.2f}. "
-                f"Equity ${eq:.2f} (free cash ${st['cash']:.2f}, in {nopen} open trades ${st['locked']:.2f}), {(eq / start - 1) * 100:+.1f}% since start; recovery owed: hourly ${pend:.2f}, cross (US open <-> daily) ${xp:.2f}")
+                + (f"Equity at the end of that day ${eq:.2f} (rebuilt from the back-filled trades), {(eq / start - 1) * 100:+.1f}% since start" if hist else
+                 f"Equity ${eq:.2f} (free cash ${st['cash']:.2f}, in {nopen} open trades ${st['locked']:.2f}), {(eq / start - 1) * 100:+.1f}% since start; recovery owed: hourly ${pend:.2f}, cross (US open <-> daily) ${xp:.2f}"))
         self.log("*** " + line)
         try:
             open(self.day_log, "a", encoding="utf-8").write(f"{datetime.now(KE):%Y-%m-%d %H:%M:%S} KE | {line}\n")
@@ -1210,7 +1214,7 @@ class Engine:
                 if new:
                     w.writerow(DAILY_HEAD)
                 w.writerow([hm_ke(a), hm_ke(b), len(cl), cnt("hedged"), cnt("miss_lose"), cnt("miss_win"), cnt("no_fill"), round(pnl, 4), round(news, 4), round(opn, 4), round(paid, 4),
-                            round(tfee, 4), round(total, 4), round(eq, 4), round(st["cash"], 4), round(pend + xp, 4), nopen, round((eq / start - 1) * 100, 2), round(rb, 4), round(lost, 4), round(dly, 4)])
+                            round(tfee, 4), round(total, 4), round(eq, 4), "" if hist else round(st["cash"], 4), "" if hist else round(pend + xp, 4), "" if hist else nopen, round((eq / start - 1) * 100, 2), round(rb, 4), round(lost, 4), round(dly, 4)])
         except Exception as e:
             self.log(f"could not write the daily report: {e}")
         if self.notify:
