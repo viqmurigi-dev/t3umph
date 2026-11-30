@@ -1026,7 +1026,7 @@ class Engine:
         ct = max(legs["up"], legs["down"]) if (legs["up"] is not None and legs["down"] is not None) else s["end"]
         acct = int(ct if (ps is not None and ct >= ps) else now)
         role = "recovery" if (isx or not s["sched"]) else "scheduled"
-        self.log(f"BACKFILL #{pos['n']} {s['tf']} {s['label']} ({role}) candle {stamp(s['start'])}: stake ${stake:.2f}" + (f" ({mult:g}x pending loss ${pend:.2f})" if pend > 1e-9 else f" ({cfg['stake']:.0%} of {basename})")
+        self.log(f"BACKFILL #{pos['n']} {s['tf']} {s['label']} ({role}) candle {stamp(s['start'])}: stake ${stake:.2f}" + (f" ({mult:g}x pending loss ${pend:.2f}" + (f" = ${pend * mult:.2f}, cut to {'the free cash' if stake >= free - 0.01 else '%.0f%% of %s' % (cfg['cap'] * 100, basename)}" if stake + 0.01 < pend * mult and pend * mult > cfg['stake'] * base else "") + ")" if pend > 1e-9 else f" ({cfg['stake']:.0%} of {basename})")
                  + f"; read {len(tr)} real trades (first {min(x[0] for x in tr) - s['start']:+d}s, last {max(x[0] for x in tr) - s['start']:+d}s vs the open), highest price after the order time: Up {mx['up']:.2f}, Down {mx['down']:.2f}; Up reached 55c {'at ' + stamp(legs['up']) if legs['up'] else 'never'}, Down {'at ' + stamp(legs['down']) if legs['down'] else 'never'} -> {res.upper()}")
         heapq.heappush(heap, (ct, seq, sid, pnl, res, acct))
         self.dirty = True
