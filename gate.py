@@ -55,18 +55,19 @@ def _state():
         return None
 
 
-def rebuild_due():
+def rebuild_due(now=None):
     """the saved account was made under older rules (it must be archived and replayed from the back-fill date), or candles are still waiting to be rebuilt from the real trades"""
     st = _state()
     if not st:
         return False
     if st.get("rules") != pn.RULES:
         return True
-    return any(sl.get("status") == "missed" for sl in st.get("slots", {}).values())
+    now = now if now is not None else time.time()
+    return any(sl.get("status") == "missed" and now >= sl.get("end", 0) + 120 for sl in st.get("slots", {}).values())      # only once the missed candle is OVER (a running one cannot be rebuilt yet)
 
 
 def decide(now):
-    if rebuild_due():
+    if rebuild_due(now):
         return True, 1800
     if report_due(now):
         return True, 240

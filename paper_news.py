@@ -659,7 +659,11 @@ class Engine:
         nxt = None
         for s in slots.values():
             if s["status"] == "missed":
-                return None
+                t_bf = s["end"] + cfg.get("bf_delay", 150)
+                if t_bf <= now + 60:
+                    return None                                   # the candle is over: stay awake and rebuild it from the real trades
+                nxt = t_bf if nxt is None else min(nxt, t_bf)      # still running: sleep until it is over (a run that just waits for it would burn the whole job time)
+                continue
             if s["status"] in ("open", "done") and s["pos"] and not s["pos"].get("logged") and s["tf"] != "1h":
                 t_end = s["end"] - 60                             # a 4h / daily trade that is not settled yet: wake up for its end (the result sets the cash, the pooled loss and the daily report)
                 if t_end <= now:
@@ -1480,6 +1484,9 @@ def migrate_state(state, cfg, log, files=None, archive=None):
 
 
 def cmd_run(args):
+    import signal
+    signal.signal(signal.SIGINT, signal.default_int_handler)        # a background job of a non-interactive shell (GitHub Actions) starts with SIGINT IGNORED: `timeout -s INT` then never stopped the bot
+    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))     # `timeout` (TERM) and a cancelled job stop it cleanly too: state is saved
     cfg = cfg_from(args)
     log = logger()
     net = Net()
