@@ -7,7 +7,7 @@ WHAT IT TRADES (BTC "Up or Down" markets, all times shown in NAIROBI time (EAT, 
            4-hour   the 4h candle that contains the release (08:00-12:00 ET, FOMC: 12:00-16:00 ET)
            daily    the daily candle that contains the release (noon-to-noon ET)
   OPEN   the 09:00-10:00 ET hourly candle on weekdays that are NOT release days (US stock open; also skipped on US market holidays).
-  DAILY  the noon-to-noon ET daily candle on EVERY day (weekends included) except US holidays (a holiday = the day the candle starts). The daily candle of a release is already
+  DAILY  the noon-to-noon ET daily candle on EVERY day (weekends AND US holidays included; dailyhol=0 leaves holidays out). The daily candle of a release is already
          the NEWS daily candle above and is traded once. So on an ordinary weekday there are two trades: the US open and the daily candle.
   CROSS RECOVERY (both directions, xrec=1): a LOSS on the US open is recovered on the next DAILY candle that starts after it (the same day at 12:00 ET); a LOSS on a daily candle is
          recovered on the next US OPEN that starts after the daily candle ended. The recovery stake is xmult (default 10) x the loss, at least the normal stake, never more than cap x free cash.
@@ -27,7 +27,7 @@ THE TRADE (the "55c hedge", per candle)
 MONEY RULES   start $100, stake = 20% of your FREE cash (money not locked in open trades) per candle.  Option base=total: 20% of TOTAL capital instead (money locked in open trades included),
   but never more than the free cash.
   RECOVERY (news HOURLY candles only): after a loss L the NEXT hourly candle stakes 10 x L (it earns +10% when it hedges, so it wins L back), capped at 100% of free cash (cap=1.0: the whole free cash can go into one recovery candle; use cap=0.5 for a safer limit).
-  Recovery lasts ONE candle: whatever it does not win back, or loses, is taken as a realised loss (no chasing on later candles). The 7th hourly candle is traded only if the 6th candle was a loss.
+  Recovery lasts ONE candle: whatever it does not win back, or loses, is taken as a realised loss (no chasing on later candles). With h6d=1 (default) a LOSS on the 6th hourly candle is NOT chased on the 7th hour: it is pooled and recovered (xmult x) on the next daily candle that starts after it (one loss per daily candle, the oldest first; the replay on real data made more money with a smaller drawdown); h6d=0 brings back the 7th-hour recovery.
   The 4-hour and news-daily candles have NO recovery (option recov_tfs=1h,4h,1d to change). The US open and the every-day daily candle recover each other (CROSS RECOVERY above; xrec=0 turns it off, xmult=4 for a gentler 4x).
 
 NEWS LISTENER (runs in the background while the bot runs)
@@ -89,7 +89,7 @@ GAMMA, CLOB = "https://gamma-api.polymarket.com", "https://clob.polymarket.com"
 DATA = "https://data-api.polymarket.com"
 FEE = 0.07
 TARGET = 0.55
-RULES = "xrec1"                     # version of the trading rules in the saved state (a state without it is archived and replayed under the new rules)
+RULES = "xrec2"                     # version of the trading rules in the saved state (a state without it is archived and replayed under the new rules)
 ARCHIVE = os.path.join(HERE, "archive_old_rules")
 BREAK_EVEN = 0.818                  # hedge rate needed for +EV (hedged +0.10, one-leg miss -0.45)
 TRADES_CSV = os.path.join(HERE, "paper_news_trades.csv")
@@ -324,7 +324,7 @@ def daily_chain(d):
     return Chain(f"DLY-{d}", "dly", "1d", f"Daily {d:%d %b %Y}", [(s, et_epoch(d + timedelta(days=1), 12))], 1, False)
 
 
-def plan_chains(cal, d0, d1, open_on=True, recov=True, rtfs=("1h",), daily_on=True):
+def plan_chains(cal, d0, d1, open_on=True, recov=True, rtfs=("1h",), daily_on=True, daily_hol=True):
     """all chains whose first candle starts between day d0 and d1 (dates)"""
     out = []
     rel = cal.release_days()
@@ -338,11 +338,11 @@ def plan_chains(cal, d0, d1, open_on=True, recov=True, rtfs=("1h",), daily_on=Tr
             if d.weekday() < 5 and d not in rel and d not in hol:
                 out.append(open_chain(d))
             d += timedelta(days=1)
-    if daily_on:                                           # a daily candle every day except US holidays; the news-daily candle of a release is claimed first (same candle, traded once)
+    if daily_on:                                           # a daily candle EVERY day, US holidays included (daily_hol=False leaves the holidays out); the news-daily candle of a release is claimed first (same candle, traded once)
         hol = cal.holidays()
         d = d0
         while d <= d1:
-            if d not in hol:
+            if daily_hol or d not in hol:
                 out.append(daily_chain(d))
             d += timedelta(days=1)
     return out
@@ -543,6 +543,9 @@ class Engine:
         self.st = state or {"cash": c, "locked": 0.0, "peak": c, "chains": {}, "slots": {}, "slotmap": {}, "alerts": [], "trades": 0, "start_capital": c}
         for k, v in (("rebates", []), ("takerfees", []), ("closed", []), ("eq_prev", None), ("rebate_unpaid", 0.0), ("rebate_paid", 0.0), ("rebate_lost", 0.0), ("next_cut", None), ("period_start", None), ("first_start", None), ("wake_at", None), ("last_seen", None), ("xpool", {"open": 0.0, "dly": 0.0}), ("rules", RULES), ("pnl_hist", [])):
             self.st.setdefault(k, v)
+        if "xq" not in self.st:        # queues of recovery owed: one entry per loss, oldest first; every recovery candle takes ONE entry (never two losses on one candle)
+            xp0 = self.st["xpool"]
+            self.st["xq"] = {"dly": [[0, round(xp0.get(k_, 0.0), 4), k_] for k_ in ("open", "h6") if xp0.get(k_, 0.0) > 1e-9], "open": [[0, round(xp0.get("dly", 0.0), 4), "dly"]] if xp0.get("dly", 0.0) > 1e-9 else []}
         d = os.path.dirname(os.path.abspath(csv_path))
         self.reb_csv, self.reb_log = os.path.join(d, "paper_news_rebates.csv"), os.path.join(d, "paper_news_rebates.log")
         self.day_csv, self.day_log = os.path.join(d, "paper_news_daily.csv"), os.path.join(d, "paper_news_daily.log")
@@ -577,7 +580,7 @@ class Engine:
         d0 = et_date(now - (self.cfg.get("bf_days", 0) * 86400 if self.cfg.get("backfill") else 0)) - timedelta(days=1)
         d1 = et_date(now) + timedelta(days=2)
         fs = self.st.get("first_start") or 0
-        for ch in plan_chains(self.cal, d0, d1, self.cfg["open_on"], self.cfg["recovery"], self.cfg["recov_tfs"], self.cfg.get("daily_on", True)):
+        for ch in plan_chains(self.cal, d0, d1, self.cfg["open_on"], self.cfg["recovery"], self.cfg["recov_tfs"], self.cfg.get("daily_on", True), self.cfg.get("daily_hol", True)):
             if ch.cid in self.st["chains"]:
                 continue
             if ch.slots[-1][1] <= fs:
@@ -784,6 +787,8 @@ class Engine:
             return                                                # an earlier candle is still to be rebuilt from the real trades: its result sets this stake (time order)
         prev_open = p is not None and p["status"] == "open"
         waited = now - s["start"]
+        if self.h6_wait(s) and waited < cfg["maxlate"] - 30:
+            return                                                # the 6th hourly candle of a news chain ends now: a loss there is recovered on this daily candle
         if not s["sched"]:
             # recovery candle: only after a loss, and the previous result decides whether there is one
             if prev_open:
@@ -837,6 +842,32 @@ class Engine:
         """the pool a slot recovers from: a US-open slot takes the losses of daily candles, a daily slot takes the losses of US opens (news candles do not take part)"""
         return {"open": "dly", "dly": "open"}.get(s["stream"])
 
+    def h6_on(self):
+        """h6d=1 (default, needs xrec): a LOSS on the 6th hourly candle of a news chain is not chased on the 7th hour but pooled and recovered on the next daily candle"""
+        return bool(self.cfg.get("h6d", True) and self.cfg.get("xrec", True))
+
+    def is_h6(self, s):
+        ch = self.st["chains"].get(s["chain"])
+        return bool(ch and s["stream"] == "news" and s["tf"] == "1h" and f"{s['tf']}|{s['start']}" in ch["slots"] and ch["slots"].index(f"{s['tf']}|{s['start']}") == 5)
+
+    def h6_wait(self, s):
+        """a daily candle that opens when a 6th hourly candle ends waits for that result: a loss there is part of its recovery stake"""
+        if s["stream"] != "dly" or not self.h6_on():
+            return False
+        return any(o["status"] == "open" and o["end"] <= s["start"] + 60 and self.is_h6(o) for o in self.st["slots"].values() if o["stream"] == "news")
+
+    def x_pend(self, s):
+        """the loss this candle recovers: the OLDEST one waiting in its queue (two losses never share one recovery candle: the next candle takes the next loss)"""
+        if not self.x_src(s):
+            return 0.0
+        q = self.st["xq"].get(s["stream"]) or []
+        return q[0][1] if q else 0.0
+
+    def x_add(self, target, amt, kind, now):
+        """a loss waits for the next recovery candle of kind `target` ('dly' or 'open'); kind = where it came from (open / dly / h6)"""
+        self.st["xq"].setdefault(target, []).append([int(now), round(amt, 4), kind])
+        self.st["xpool"][kind] = self.st["xpool"].get(kind, 0.0) + amt
+
     def order_wait(self, s, now):
         """with back-fill on, a candle waits while an EARLIER candle (any kind) is still waiting to be rebuilt from the real trades: its stake, its result and the pooled losses decide the cash and the stake of this one"""
         if not self.cfg.get("backfill"):
@@ -858,7 +889,7 @@ class Engine:
         sl = self.st["slots"].get(sid)
         src = self.x_src(sl) if sl else None
         if src and cfg.get("xrec", True) and not ch["recov"]:       # cross recovery: the pooled losses of the other kind of candle
-            pend = self.st["xpool"].get(src, 0.0)
+            pend = self.x_pend(sl)
             mult = cfg.get("xmult", 10.0)
         stake, capped = frac * base, False
         if pend > 1e-9:
@@ -873,7 +904,9 @@ class Engine:
         """the recovery stake of a cross recovery takes the whole pool of the other kind (even if the trade is then skipped, the loss is taken). True if this candle is a cross-recovery candle."""
         src = self.x_src(s)
         if src and pend > 1e-9 and not ch["recov"] and self.cfg.get("xrec", True):
-            self.st["xpool"][src] = 0.0
+            head = self.st["xq"][s["stream"]].pop(0)                  # only the oldest loss is recovered on this candle (taken even if the trade is then skipped)
+            left = self.st["xpool"].get(head[2], 0.0) - head[1]
+            self.st["xpool"][head[2]] = left if left > 1e-6 else 0.0
             self.dirty = True
             return True
         return False
@@ -1045,12 +1078,13 @@ class Engine:
         if abs(self.st["locked"]) < 1e-9:
             self.st["locked"] = 0.0
         ch = self.st["chains"][s["chain"]]
+        h6 = pnl < -1e-9 and self.h6_on() and self.is_h6(s)              # a loss on the 6th hourly candle: no 7th-hour recovery, it goes to the next daily candle
         if ch["recov"]:
             # recovery lasts ONE candle: a loss on an ordinary candle sets the pending amount for the very next candle;
             # whatever that recovery candle does not win back (or loses) is taken as a realised loss, no further chasing
             if pos["pend0"] > 1e-9:
                 ch["pend"], ch["pend_for"] = 0.0, None
-            elif pnl < -1e-9:
+            elif pnl < -1e-9 and not h6:
                 sl = ch["slots"]
                 i = sl.index(f"{s['tf']}|{s['start']}")
                 nxt = sl[i + 1] if i + 1 < len(sl) else None
@@ -1062,7 +1096,11 @@ class Engine:
         pooled = 0.0
         if self.cfg.get("xrec", True) and s["stream"] in ("open", "dly") and not pos.get("xrec") and pnl < -1e-9:
             pooled = -pnl                                       # cross recovery: this loss is owed to the next candle of the OTHER kind
-            self.st["xpool"][s["stream"]] = self.st["xpool"].get(s["stream"], 0.0) + pooled
+            self.x_add("dly" if s["stream"] == "open" else "open", pooled, s["stream"], now)
+        if h6:
+            ch["pend"], ch["pend_for"] = 0.0, None
+            pooled = -pnl
+            self.x_add("dly", pooled, "h6", now)
         self.st["peak"] = max(self.st["peak"], self.equity)
         s["status"] = "done"
         pos["res"], pos["pnl"], pos["eq1"] = res, round(pnl, 4), round(self.equity, 4)
@@ -1072,10 +1110,10 @@ class Engine:
         if not pos.get("backfill"):
             self.ping(f"RESULT #{pos['n']} {s['tf']} {s['label']}: {res.upper()} {pnl:+.2f}; equity ${self.equity:.2f}"
                       + (f"; recovery stake next candle ~${ch['pend'] / 0.10:.0f}" if ch["recov"] and ch["pend"] > 0 else "")
-                      + (f"; loss ${pooled:.2f} goes to the {'daily' if s['stream'] == 'open' else 'US open'} recovery" if pooled > 0 else ""))
+                      + (f"; loss ${pooled:.2f} goes to the {'US open' if s['stream'] == 'dly' else 'daily'} recovery" if pooled > 0 else ""))
         self.log(f"CLOSE #{pos['n']} {s['tf']} {s['label']}: {res.upper()} {pnl:+.2f} -> free cash ${self.st['cash']:.2f}, equity ${self.equity:.2f}"
                  + (f"  | pending loss on this chain ${ch['pend']:.2f}" if ch["recov"] and ch["pend"] > 0 else "")
-                 + (f"  | loss ${pooled:.2f} pooled: recovered on the next {'daily candle' if s['stream'] == 'open' else 'US open'} (xmult {self.cfg.get('xmult', 10.0):g}x)" if pooled > 0 else "")
+                 + (f"  | loss ${pooled:.2f} pooled: recovered on the next {'US open' if s['stream'] == 'dly' else 'daily candle'} (xmult {self.cfg.get('xmult', 10.0):g}x)" if pooled > 0 else "")
                  + (" | this was a cross-recovery trade (a loss here is not pooled again)" if pos.get("xrec") else ""))
 
     def settle(self, s, now):
@@ -1348,7 +1386,7 @@ def cfg_from(args):
             "ntfy": args.get("ntfy", ""), "recov_tfs": tuple(x for x in args.get("recov_tfs", "1h").split(",") if x),
             "lead": int(args.get("lead", 300)), "base": "total" if args.get("base", "free") == "total" else "free", "rebate": float(args.get("rebate", 0.20)), "rebate_hour": int(args.get("rebate_hour", 0)), "rebate_carry": args.get("rebate_carry", "0") == "1",
             "backfill": args.get("backfill", "1") != "0", "tradealerts": args.get("tradealerts", "1") != "0", "early": args.get("early", "1") != "0", "rest": args.get("rest", "0") == "1", "wake": int(args.get("wake", 6000)), "bf_days": int(args.get("bf_days", 14)), "bf_delay": int(args.get("bf_delay", 150)),
-            "xrec": args.get("xrec", "1") != "0", "xmult": float(args.get("xmult", 10)), "daily_on": args.get("daily", "1") != "0", "bf_from": args.get("bf_from", "2026-11-18")}
+            "xrec": args.get("xrec", "1") != "0", "xmult": float(args.get("xmult", 10)), "h6d": args.get("h6d", "1") != "0", "daily_hol": args.get("dailyhol", "1") != "0", "daily_on": args.get("daily", "1") != "0", "bf_from": args.get("bf_from", "2026-11-18")}
 
 
 def logger():
@@ -1394,7 +1432,7 @@ def cmd_schedule(args):
         print(f"     ... every weekday at {datetime.fromtimestamp(opens[0].slots[0][0], KE):%H:%M} Nairobi now (16:00 in US summer time)")
     dls = [c for _, c in rows if c.stream == "dly" and c.slots[0][0] > now]
     if dls and args.get("daily", "1") != "0":
-        print(f"\nDAILY candle (noon-to-noon ET) EVERY day incl. weekends, no US holidays: {len(dls)} candles in this period (a release's daily candle is the news daily candle above). First ones:")
+        print(f"\nDAILY candle (noon-to-noon ET) EVERY day incl. weekends and US holidays: {len(dls)} candles in this period (a release's daily candle is the news daily candle above). First ones:")
         for c in dls[:5]:
             print(f"     {stamp(c.slots[0][0])}  ->  {stamp(c.slots[0][1])}")
         print("     CROSS RECOVERY: a US-open loss is recovered on the next daily candle, a daily loss on the next US open (xmult x the loss, default 10x).")
@@ -1432,7 +1470,7 @@ def migrate_state(state, cfg, log, files=None, archive=None):
                     b, e = os.path.splitext(os.path.basename(f))
                     os.replace(f, os.path.join(arch, f"{b}_{tag}{e}"))
                     moved.append(os.path.basename(f))
-            log(f"NEW RULES ({RULES}): US open + a daily candle every day (US holidays excluded) + cross recovery (US open <-> daily, {cfg['xmult']:g}x). "
+            log(f"NEW RULES ({RULES}): US open + a daily candle every day (US holidays included) + cross recovery (US open <-> daily, {cfg['xmult']:g}x). "
                 f"The old account (equity ${state['cash'] + state['locked']:.2f}, {state.get('trades', 0)} trades) and its files {', '.join(moved)} were moved to archive_old_rules/. "
                 f"A fresh ${cfg['capital']:.0f} account is replayed from {cfg['bf_from']} 00:00 ET from the real Polymarket trades.")
         except Exception as e:
@@ -1551,6 +1589,8 @@ def cmd_status(args):
         legs = ",".join(k for k, l in p["v"]["bid"].items() if l) or "none sold yet"
         print(f"  #{p['n']} {s['tf']} {s['label']}  candle {stamp(s['start'])}  stake ${p['stake']:.2f}  legs sold: {legs}")
     xp = st.get("xpool", {})
+    if xp.get("h6", 0) > 0:
+        print(f"\n6th-hour losses ${xp['h6']:.2f} (recovered on the next daily candle, after any older loss: one loss per daily candle)")
     if xp.get("open", 0) > 0 or xp.get("dly", 0) > 0:
         print(f"\nCross-recovery pool: US-open losses ${xp.get('open', 0):.2f} (recovered on the next daily candle), daily losses ${xp.get('dly', 0):.2f} (recovered on the next US open)")
     pend = {c: v["pend"] for c, v in st["chains"].items() if v["pend"] > 0}
@@ -1910,10 +1950,11 @@ def selftest():
     assert [r["role"] for r in hR] == [r["role"] for r in h]
     assert {r["market"] for r in rR if r["stream"] == "news"} == {"1h", "4h", "1d"}
     print(f"sleep check: {len(sleeps)} sleeps, results equal the always-on run: " + ", ".join(r["result"] for r in hR) + f"; final equity ${engR.equity:.2f} vs always-on ${eng.equity:.2f}")
-    # --- NEW RULES: a daily candle every day (weekends too, not US holidays) + cross recovery between the US open and the daily candle
+    # --- NEW RULES: a daily candle every day (weekends and US holidays too) + cross recovery between the US open and the daily candle
     dch = plan_chains(cal, date(2026, 11, 25), date(2026, 11, 29), True)
     dl = sorted(c.cid for c in dch if c.stream == "dly")
-    assert dl == ["DLY-2026-11-25", "DLY-2026-11-27", "DLY-2026-11-28", "DLY-2026-11-29"], dl            # Thanksgiving (26 Nov) has no daily candle, the weekend has
+    assert dl == ["DLY-2026-11-25", "DLY-2026-11-26", "DLY-2026-11-27", "DLY-2026-11-28", "DLY-2026-11-29"], dl            # Thanksgiving (26 Nov) HAS a daily candle now, so has the weekend
+    assert "DLY-2026-11-26" not in [c.cid for c in plan_chains(cal, date(2026, 11, 25), date(2026, 11, 29), True, daily_hol=False)]
     assert not [c for c in plan_chains(cal, date(2026, 11, 25), date(2026, 11, 29), True, daily_on=False) if c.stream == "dly"]
     # a release's own daily candle is the news daily candle and is traded once (claimed by the news chain, not by a second daily chain)
     engC = Engine(dict(cfg, backfill=False), FakeNet(script), cal, None, lambda m: None, os.path.join(tmp, "sC.json"), os.path.join(tmp, "tC.csv"))
@@ -1968,7 +2009,51 @@ def selftest():
     assert ox[2]["role"] == "recovery" and abs(f(ox[2], "pending_loss") - L3) < 0.02, (ox[2], L3)                # Tue 24 open recovers the Sun loss
     assert ox[3]["role"] == "scheduled" and f(ox[3], "pending_loss") == 0, ox[3]                      # the failed Tue recovery was NOT pooled again
     assert dx[4]["role"] == "scheduled" and f(dx[4], "pending_loss") == 0, dx[4]
-    assert engX.st["xpool"] == {"open": 0.0, "dly": 0.0}, engX.st["xpool"]
+    assert {k: v for k, v in engX.st["xpool"].items() if v} == {}, engX.st["xpool"]
+    # --- a LOSS on the 6th hourly candle of a news chain is not chased on the 7th hour: it is recovered (xmult x) on the next daily candle that starts after it
+    d6 = date(2026, 12, 9)                                                           # FOMC: hourly candles 12:00-17:00 ET, the 6th is 17:00-18:00, the 7th (recovery) would be 18:00
+    X6 = {("1h", et_epoch(d6, 17)): "lose"}
+    def x6script(tf, start, t):
+        k = X6.get((tf, start), "none")
+        if t < start:
+            return 0.5
+        end = start + {"1h": 3600, "4h": 14400, "1d": 86400}[tf]
+        frac = (t - start) / (end - start)
+        return 0.5 + 0.45 * min(1, frac * 3) if k == "lose" else 0.5 + 0.01 * math.sin(frac * 6.3)
+    net6 = FakeNet(x6script)
+    sp6, cp6 = os.path.join(tmp, "s6.json"), os.path.join(tmp, "t6.csv")
+    eng6 = Engine(dict(cfgX, xmult=4.0), net6, cal, None, lambda m: None, sp6, cp6)
+    t6, t61 = et_epoch(d6, 16, 30), et_epoch(d6 + timedelta(days=1), 12, 30)
+    while t6 < t61:
+        net6.t = t6
+        eng6.step(t6)
+        t6 += 60
+        assert abs(eng6.st["cash"] + eng6.st["locked"] - eng6.equity) < 1e-9 and eng6.st["cash"] >= -1e-6
+    r6 = list(csv.DictReader(open(cp6)))
+    h6r = [r for r in r6 if r["market"] == "1h" and r["stream"] == "news" and r["start_et"][:10] == "2026-12-09"]
+    assert [r["start_et"][11:13] for r in h6r] == ["17"], [r["start_et"] for r in h6r]        # the 6th candle lost; there is NO 7th-hour (18:00) recovery trade
+    L6 = 0.45 * float(h6r[0]["stake"])
+    d6s = [v for v in eng6.st["slots"].values() if v["chain"] == "DLY-2026-12-10" and v.get("pos")]                  # the daily is still running (it closes in 24h): check its position
+    assert len(d6s) == 1 and d6s[0]["pos"].get("xrec") and abs(d6s[0]["pos"]["pend0"] - L6) < 0.02, (d6s, L6)
+    assert abs(d6s[0]["pos"]["stake"] - max(0.2 * d6s[0]["pos"]["cash0"], 4.0 * L6)) < 0.02, d6s[0]["pos"]
+    assert not eng6.st["xpool"].get("h6"), eng6.st["xpool"]
+    eng6b = Engine(dict(cfgX, xmult=4.0, h6d=False), FakeNet(x6script), cal, None, lambda m: None, os.path.join(tmp, "s6b.json"), os.path.join(tmp, "t6b.csv"))
+    net6b = eng6b.net
+    t6 = et_epoch(d6, 16, 30)
+    while t6 < et_epoch(d6, 19, 30):
+        net6b.t = t6
+        eng6b.step(t6)
+        t6 += 60
+    assert any(r["market"] == "1h" and r["stream"] == "news" and r["start_et"][11:13] == "18" for r in csv.DictReader(open(os.path.join(tmp, "t6b.csv")))), "h6d=0 must keep the 7th-hour recovery"
+    # two losses waiting for a daily candle: each daily candle recovers ONE of them, the oldest first
+    eng6.st["xq"], eng6.st["xpool"] = {"dly": [], "open": []}, {"open": 0.0, "dly": 0.0, "h6": 0.0}
+    eng6.x_add("dly", 5.0, "open", 100)
+    eng6.x_add("dly", 3.0, "h6", 200)
+    sd, chd = {"stream": "dly"}, {"recov": False}
+    assert abs(eng6.x_pend(sd) - 5.0) < 1e-9 and eng6.x_take(sd, chd, 5.0)
+    assert abs(eng6.x_pend(sd) - 3.0) < 1e-9 and abs(eng6.st["xpool"]["h6"] - 3.0) < 1e-9 and eng6.st["xpool"]["open"] == 0.0
+    assert eng6.x_take(sd, chd, 3.0) and eng6.x_pend(sd) == 0.0 and not any(eng6.st["xpool"].values()), eng6.st["xpool"]
+    print(f"6th-hour loss -> next daily recovery check ok (loss ${L6:.2f}, recovery stake ${d6s[0]['pos']['stake']:.2f})")
     print("cross-recovery check: " + ", ".join(f"{r['stream']}:{r['start_et'][5:10]}:{r['role'][:3]}:{r['result']}:${r['stake']}" for r in sorted(ox + dx, key=lambda r: r["start_et"])))
     # the same days REBUILT by back-fill from the real trades (a new account replayed from bf_from) must give the same trades
     cfgBX = dict(cfgX, backfill=True, bf_days=14, bf_delay=150, bf_from="2026-11-20")
