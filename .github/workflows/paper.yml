@@ -27,21 +27,23 @@ jobs:
 
       - name: Is the bot needed now?
         id: gate
+        timeout-minutes: 5
         env:
           FORCE_MIN: ${{ github.event.inputs.test_minutes }}
         run: python3 gate.py
 
       - name: Run the paper trader
         id: bot
+        timeout-minutes: 345            # a hung step is ended here, so the save step below still runs and the job never reaches the 355-minute limit
         if: steps.gate.outputs.run == 'true'
         env:
           NTFY: ${{ secrets.NTFY_TOPIC }}
         run: |
-          timeout -s INT ${{ steps.gate.outputs.secs }} python3 -u paper_news.py run rest=1 ntfy="$NTFY" &
+          timeout -k 60 -s INT ${{ steps.gate.outputs.secs }} python3 -u paper_news.py run rest=1 ntfy="$NTFY" &
           bot=$!
           while kill -0 "$bot" 2>/dev/null; do          # save the account every 3 minutes while the bot runs, so a cancelled or crashed run never loses a trade
             for i in $(seq 1 18); do kill -0 "$bot" 2>/dev/null || break; sleep 10; done
-            if kill -0 "$bot" 2>/dev/null; then bash save_state.sh || true; fi
+            if kill -0 "$bot" 2>/dev/null; then timeout 150 bash save_state.sh || true; fi
           done
           rc=0
           wait "$bot" || rc=$?
@@ -49,10 +51,12 @@ jobs:
 
       - name: Save the account (state, trades, logs)
         if: always() && steps.gate.outputs.run == 'true'
-        run: bash save_state.sh
+        timeout-minutes: 6
+        run: timeout 240 bash save_state.sh
 
       - name: Carry on in a new run when this one hit its time limit
         if: always() && steps.gate.outputs.run == 'true' && steps.bot.outputs.rc == '124' && github.event.inputs.test_minutes == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run paper.yml --ref "${{ github.ref_name }}"
+
