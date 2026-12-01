@@ -733,3 +733,13 @@
 2026-12-01 07:57:34 KE | *** DAILY PNL, 24h to 2026-12-01 00:00 Nairobi: 1 trades closed (1 hedged, 0 lost leg, 0 one leg + win, 0 no fill) [1 of them back-filled from the real trades while the bot was off: PnL +1.43]; trade PnL +1.43 (news +0.00, US open +1.43, daily candle +0.00; taker fees 0.00 already deducted) + maker rebate credited +0.00 (earned 0.20, forfeited 0.20: under the $1 minimum) = day total +1.43. Equity at the end of that day $74.25 (rebuilt from the back-filled trades), -25.8% since start
 2026-12-01 07:57:34 KE | alive: equity $75.73, 0 trades open, 21 trades so far
 2026-12-01 07:57:36 KE | *** SLEEP: nothing to watch for a long while; the bot restarts at about Tue 01 Dec 15:20 Nairobi (07:20 ET), 100 min before the next thing it needs to do. Open orders stay in the state; their fills are re-checked from the real trades on waking. Equity $75.73
+2026-12-01 16:44:02 KE | resumed from /home/runner/work/t3umph/t3umph/paper_news_state.json: equity $75.73
+2026-12-01 16:44:02 KE | PAPER TRADER started - NO ORDERS ARE PLACED. capital $75.73, stake 20% of free cash, orders 5 min before each candle, recovery 10x loss on 1h (cap 100%), US open on, daily candle every day on, cross recovery 10x (US open <-> daily), back-fill from 2026-11-18 (up to 14 days). Times are Nairobi time first.
+2026-12-01 16:44:02 KE | upcoming: NFP Fri 04 Dec release Fri 04 Dec 16:30 Nairobi (08:30 ET)
+2026-12-01 16:44:02 KE | upcoming: FOMC Wed 09 Dec release Wed 09 Dec 22:00 Nairobi (14:00 ET)
+2026-12-01 16:44:02 KE | upcoming: CPI Thu 10 Dec release Thu 10 Dec 16:30 Nairobi (08:30 ET)
+2026-12-01 16:44:02 KE | upcoming: PPI Tue 15 Dec release Tue 15 Dec 16:30 Nairobi (08:30 ET)
+2026-12-01 16:44:02 KE | alive: equity $75.73, 0 trades open, 21 trades so far
+2026-12-01 16:44:03 KE | *** ALERT calendar: NEW CPI date(s) online, now included: Wed 12 May 2027, Thu 10 Jun 2027, Wed 14 Jul 2027, Wed 11 Aug 2027, Tue 14 Sep 2027, Thu 14 Oct 2027, Wed 10 Nov 2027, Fri 10 Dec 2027
+2026-12-01 16:44:03 KE | *** ALERT calendar: NEW PPI date(s) online, now included: Thu 13 May 2027, Fri 11 Jun 2027, Thu 15 Jul 2027, Tue 10 Aug 2027, Fri 10 Sep 2027, Fri 15 Oct 2027, Fri 12 Nov 2027, Wed 15 Dec 2027
+2026-12-01 16:44:03 KE | *** ALERT calendar: NEW NFP date(s) online, now included: Fri 07 May 2027, Fri 04 Jun 2027, Fri 02 Jul 2027, Fri 06 Aug 2027, Fri 03 Sep 2027, Fri 08 Oct 2027, Fri 05 Nov 2027, Fri 03 Dec 2027
