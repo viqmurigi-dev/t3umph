@@ -761,3 +761,10 @@
 2026-12-01 18:04:02 KE | alive: equity $77.25, 0 trades open, 22 trades so far
 2026-12-01 18:14:02 KE | alive: equity $77.25, 0 trades open, 22 trades so far
 2026-12-01 18:15:00 KE | stopped by user (state saved)
+2026-12-01 18:15:21 KE | resumed from /home/runner/work/t3umph/t3umph/paper_news_state.json: equity $77.25
+2026-12-01 18:15:21 KE | PAPER TRADER started - NO ORDERS ARE PLACED. capital $77.25, stake 20% of free cash, orders 5 min before each candle, recovery 10x loss on 1h (cap 100%), US open on, daily candle every day on, cross recovery 10x (US open <-> daily), back-fill from 2026-11-18 (up to 14 days). Times are Nairobi time first.
+2026-12-01 18:15:21 KE | upcoming: NFP Fri 04 Dec release Fri 04 Dec 16:30 Nairobi (08:30 ET)
+2026-12-01 18:15:21 KE | upcoming: FOMC Wed 09 Dec release Wed 09 Dec 22:00 Nairobi (14:00 ET)
+2026-12-01 18:15:21 KE | upcoming: CPI Thu 10 Dec release Thu 10 Dec 16:30 Nairobi (08:30 ET)
+2026-12-01 18:15:21 KE | upcoming: PPI Tue 15 Dec release Tue 15 Dec 16:30 Nairobi (08:30 ET)
+2026-12-01 18:15:21 KE | alive: equity $77.25, 0 trades open, 22 trades so far
