@@ -33,7 +33,10 @@ def asleep(now):
 def report_due(now):
     """the daily PnL / rebate report is cut at 00:00 Nairobi time: if that time has passed and the bot has not written it yet, wake it for a minute or two"""
     try:
-        w = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "paper_news_state.json"))).get("next_cut")
+        st = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "paper_news_state.json")))
+        if any(sl.get("status") == "missed" for sl in st.get("slots", {}).values()):
+            return False                      # the bot holds the report back while a candle waits to be rebuilt: waking it for the report would only burn runs (it wakes when that candle is over)
+        w = st.get("next_cut")
         return bool(w) and now >= int(w)
     except Exception:
         return False
