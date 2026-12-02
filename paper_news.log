@@ -806,3 +806,4 @@
 2026-12-02 19:14:23 KE | CLOSE #24 1h US open 02 Dec 2026: HEDGED +1.24 -> free cash $63.04, equity $78.48
 2026-12-02 19:14:23 KE | *** BACK-FILL: 1 candles missed while the bot was off were rebuilt from the real trades: PnL +1.24; equity $78.48
 2026-12-02 19:14:23 KE | alive: equity $78.48, 1 trades open, 24 trades so far
+2026-12-02 19:24:22 KE | alive: equity $78.48, 1 trades open, 24 trades so far
