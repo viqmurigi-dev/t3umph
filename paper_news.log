@@ -914,3 +914,8 @@
 2026-12-04 16:16:46 KE | alive: equity $72.03, 3 trades open, 32 trades so far
 2026-12-04 16:26:46 KE | alive: equity $72.03, 3 trades open, 32 trades so far
 2026-12-04 16:29:00 KE | *** NFP RELEASE in 1 minute: orders Fri 04 Dec 13:55 Nairobi (05:55 ET), first candle Fri 04 Dec 14:00 Nairobi (06:00 ET), release Fri 04 Dec 16:30 Nairobi (08:30 ET)
+2026-12-04 16:30:02 KE |    #30 UP leg sold at 0.55 (55c limit, maker, rebate $0.032) Fri 04 Dec 16:30 Nairobi (08:30 ET)
+2026-12-04 16:30:02 KE | *** #30 UP leg sold at 0.55 (maker) Fri 04 Dec 16:30 Nairobi (08:30 ET)
+2026-12-04 16:30:02 KE | *** RESULT #30 4h NFP 04 Dec 2026: HEDGED +0.94; equity $72.96
+2026-12-04 16:30:02 KE | CLOSE #30 4h NFP 04 Dec 2026: HEDGED +0.94 -> free cash $48.95, equity $72.96
+2026-12-04 16:31:46 KE | *** NFP report PUBLISHED (December 4, 2026) - the Fri 04 Dec 16:30 Nairobi (08:30 ET) release happened; the hourly candles around it are live.
