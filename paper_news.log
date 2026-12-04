@@ -912,3 +912,5 @@
 2026-12-04 16:16:22 KE | ORDERS #32 1h NFP 04 Dec 2026 (scheduled) candle Fri 04 Dec 17:00 Nairobi (09:00 ET): SPLIT $9.66 into 9.66 Up + 9.66 Down, SELL limits at 55c on both (2618s before the open); stake = 20% of free cash $48.32
 2026-12-04 16:16:22 KE | *** TRADE #32 1h NFP 04 Dec 2026 (scheduled): orders in, stake $9.66; candle Fri 04 Dec 17:00 Nairobi (09:00 ET)
 2026-12-04 16:16:46 KE | alive: equity $72.03, 3 trades open, 32 trades so far
+2026-12-04 16:26:46 KE | alive: equity $72.03, 3 trades open, 32 trades so far
+2026-12-04 16:29:00 KE | *** NFP RELEASE in 1 minute: orders Fri 04 Dec 13:55 Nairobi (05:55 ET), first candle Fri 04 Dec 14:00 Nairobi (06:00 ET), release Fri 04 Dec 16:30 Nairobi (08:30 ET)
