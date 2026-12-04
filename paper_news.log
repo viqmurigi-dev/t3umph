@@ -919,3 +919,4 @@
 2026-12-04 16:30:02 KE | *** RESULT #30 4h NFP 04 Dec 2026: HEDGED +0.94; equity $72.96
 2026-12-04 16:30:02 KE | CLOSE #30 4h NFP 04 Dec 2026: HEDGED +0.94 -> free cash $48.95, equity $72.96
 2026-12-04 16:31:46 KE | *** NFP report PUBLISHED (December 4, 2026) - the Fri 04 Dec 16:30 Nairobi (08:30 ET) release happened; the hourly candles around it are live.
+2026-12-04 16:36:46 KE | alive: equity $72.96, 2 trades open, 32 trades so far
