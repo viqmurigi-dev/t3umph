@@ -925,3 +925,10 @@
 2026-12-04 17:04:30 KE |    #32 UP leg sold at 0.55 (55c limit, maker, rebate $0.033) Fri 04 Dec 17:04 Nairobi (09:04 ET)
 2026-12-04 17:04:30 KE | *** #32 UP leg sold at 0.55 (maker) Fri 04 Dec 17:04 Nairobi (09:04 ET)
 2026-12-04 17:06:46 KE | alive: equity $72.96, 2 trades open, 32 trades so far
+2026-12-04 17:15:16 KE |    #32 DOWN leg sold at 0.55 (55c limit, maker, rebate $0.033) Fri 04 Dec 17:15 Nairobi (09:15 ET)
+2026-12-04 17:15:16 KE | *** #32 DOWN leg sold at 0.55 (maker) Fri 04 Dec 17:15 Nairobi (09:15 ET)
+2026-12-04 17:15:16 KE | *** RESULT #32 1h NFP 04 Dec 2026: HEDGED +0.97; equity $73.93
+2026-12-04 17:15:16 KE | CLOSE #32 1h NFP 04 Dec 2026: HEDGED +0.97 -> free cash $59.58, equity $73.93
+2026-12-04 17:15:19 KE | ORDERS #33 1h NFP 04 Dec 2026 (scheduled) candle Fri 04 Dec 18:00 Nairobi (10:00 ET): SPLIT $11.91 into 11.91 Up + 11.91 Down, SELL limits at 55c on both (2682s before the open); stake = 20% of free cash $59.58
+2026-12-04 17:15:19 KE | *** TRADE #33 1h NFP 04 Dec 2026 (scheduled): orders in, stake $11.91; candle Fri 04 Dec 18:00 Nairobi (10:00 ET)
+2026-12-04 17:16:47 KE | alive: equity $73.93, 2 trades open, 33 trades so far
