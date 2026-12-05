@@ -66,7 +66,8 @@ def rebuild_due(now=None):
     if st.get("rules") != pn.RULES:
         return True
     now = now if now is not None else time.time()
-    return any(sl.get("status") == "missed" and now >= sl.get("end", 0) + 120 for sl in st.get("slots", {}).values())      # only once the missed candle is OVER (a running one cannot be rebuilt yet)
+    miss = [(sl.get("start", 0), sid, sl.get("end", 0)) for sid, sl in st.get("slots", {}).items() if sl.get("status") == "missed"]
+    return bool(miss) and now >= min(miss)[2] + 120      # the back-fill goes in time order: it can go on once the FIRST missed candle is over
 
 
 def decide(now):
