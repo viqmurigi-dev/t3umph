@@ -974,3 +974,15 @@
 2026-12-04 20:00:02 KE | *** RESULT #27 1d NFP 04 Dec 2026: MISS_LOSE -6.46; equity $69.88
 2026-12-04 20:00:02 KE | CLOSE #27 1d NFP 04 Dec 2026: MISS_LOSE -6.46 -> free cash $57.49, equity $69.88
 2026-12-04 20:00:02 KE | *** SLEEP: nothing to watch for a long while; the bot restarts at about Sat 05 Dec 18:20 Nairobi (10:20 ET), 100 min before the next thing it needs to do. Open orders stay in the state; their fills are re-checked from the real trades on waking. Equity $69.88
+2026-12-05 04:38:07 KE | resumed from /home/runner/work/t3umph/t3umph/paper_news_state.json: equity $69.88
+2026-12-05 04:38:07 KE | PAPER TRADER started - NO ORDERS ARE PLACED. capital $69.88, stake 20% of free cash, orders 5 min before each candle, recovery 10x loss on 1h (cap 100%), US open on, daily candle every day on, cross recovery 10x (US open <-> daily), back-fill from 2026-11-18 (up to 14 days). Times are Nairobi time first.
+2026-12-05 04:38:07 KE | upcoming: NFP Fri 04 Dec release Fri 04 Dec 16:30 Nairobi (08:30 ET)
+2026-12-05 04:38:07 KE | upcoming: FOMC Wed 09 Dec release Wed 09 Dec 22:00 Nairobi (14:00 ET)
+2026-12-05 04:38:07 KE | upcoming: CPI Thu 10 Dec release Thu 10 Dec 16:30 Nairobi (08:30 ET)
+2026-12-05 04:38:07 KE | upcoming: PPI Tue 15 Dec release Tue 15 Dec 16:30 Nairobi (08:30 ET)
+2026-12-05 04:38:07 KE |    #35 DOWN leg sold at 0.55 while the bot was asleep (real trades) Fri 04 Dec 20:04 Nairobi (12:04 ET)
+2026-12-05 04:38:07 KE | *** #35 DOWN leg sold at 0.55 (found after waking) Fri 04 Dec 20:04 Nairobi (12:04 ET)
+2026-12-05 04:38:07 KE | REBATE REPORT 24h to 2026-12-05 00:00 Nairobi (from 2026-12-04 00:00): MAKER REBATE EARNED $0.7660 on 14 maker fills (221.06 shares sold at 55c, fee equivalent $3.8299); cumulative $5.6893; paid out $0.00, FORFEITED $0.7660 (under the $1 minimum, reset to zero); taker sells 0 with fees $0.0000
+2026-12-05 04:38:07 KE | *** DAILY PNL, 24h to 2026-12-05 00:00 Nairobi: 8 trades closed (6 hedged, 2 lost leg, 0 one leg + win, 0 no fill); trade PnL -1.88 (news -1.88, US open +0.00, daily candle +0.00; taker fees 0.00 already deducted) + maker rebate credited +0.00 (earned 0.77, forfeited 0.77: under the $1 minimum) = day total -1.88. Equity at the end of that day $69.88 (rebuilt from the back-filled trades), -30.1% since start
+2026-12-05 04:38:07 KE | *** DAILY PNL, 24h to 2026-12-05 00:00 Nairobi: 8 trades closed (6 hedged, 2 lost leg, 0 one leg + win, 0 no fill); trade PnL -1.88 (news -1.88, US open +0.00, daily candle +0.00; taker fees 0.00 already deducted) + maker rebate credited +0.00 (earned 0.77, forfeited 0.77: under the $1 minimum) = day total -1.88. Equity at the end of that day $69.88 (rebuilt from the back-filled trades), -30.1% since start
+2026-12-05 04:38:07 KE | *** SLEEP: nothing to watch for a long while; the bot restarts at about Sat 05 Dec 18:20 Nairobi (10:20 ET), 100 min before the next thing it needs to do. Open orders stay in the state; their fills are re-checked from the real trades on waking. Equity $69.88
