@@ -1453,3 +1453,6 @@
 2026-12-10 01:31:37 KE | alive: equity $90.91, 1 trades open, 49 trades so far
 2026-12-10 01:41:38 KE | alive: equity $90.91, 1 trades open, 49 trades so far
 2026-12-10 01:51:40 KE | alive: equity $90.91, 1 trades open, 49 trades so far
+2026-12-10 02:00:00 KE | *** RESULT #49 1h FOMC 09 Dec 2026: MISS_LOSE -8.18; equity $82.72; loss $8.18 goes to the daily recovery
+2026-12-10 02:00:00 KE | CLOSE #49 1h FOMC 09 Dec 2026: MISS_LOSE -8.18 -> free cash $82.72, equity $82.72  | loss $8.18 pooled: recovered on the next daily candle (xmult 10x)
+2026-12-10 02:00:00 KE | *** SLEEP: nothing to watch for a long while; the bot restarts at about Thu 10 Dec 12:20 Nairobi (04:20 ET), 100 min before the next thing it needs to do. Open orders stay in the state; their fills are re-checked from the real trades on waking. Equity $82.72
