@@ -1354,3 +1354,11 @@
 2026-12-09 19:55:20 KE | alive: equity $92.47, 4 trades open, 44 trades so far
 2026-12-09 20:00:00 KE | *** RESULT #40 1d Daily 08 Dec 2026: MISS_LOSE -8.19; equity $84.28; loss $8.19 goes to the US open recovery
 2026-12-09 20:00:00 KE | CLOSE #40 1d Daily 08 Dec 2026: MISS_LOSE -8.19 -> free cash $48.05, equity $84.28  | loss $8.19 pooled: recovered on the next US open (xmult 10x)
+2026-12-09 20:01:14 KE |    #43 DOWN leg sold at 0.55 (55c limit, maker, rebate $0.041) Wed 09 Dec 20:01 Nairobi (12:01 ET)
+2026-12-09 20:01:14 KE | *** #43 DOWN leg sold at 0.55 (maker) Wed 09 Dec 20:01 Nairobi (12:01 ET)
+2026-12-09 20:03:00 KE |    #43 UP leg sold at 0.55 (55c limit, maker, rebate $0.041) Wed 09 Dec 20:03 Nairobi (12:03 ET)
+2026-12-09 20:03:00 KE | *** #43 UP leg sold at 0.55 (maker) Wed 09 Dec 20:03 Nairobi (12:03 ET)
+2026-12-09 20:03:00 KE | *** RESULT #43 1h FOMC 09 Dec 2026: HEDGED +1.19; equity $85.47
+2026-12-09 20:03:00 KE | CLOSE #43 1h FOMC 09 Dec 2026: HEDGED +1.19 -> free cash $61.12, equity $85.47
+2026-12-09 20:03:02 KE | ORDERS #45 1h FOMC 09 Dec 2026 (scheduled) candle Wed 09 Dec 21:00 Nairobi (13:00 ET): SPLIT $12.22 into 12.22 Up + 12.22 Down, SELL limits at 55c on both (3418s before the open); stake = 20% of free cash $61.12
+2026-12-09 20:03:02 KE | *** TRADE #45 1h FOMC 09 Dec 2026 (scheduled): orders in, stake $12.22; candle Wed 09 Dec 21:00 Nairobi (13:00 ET)
