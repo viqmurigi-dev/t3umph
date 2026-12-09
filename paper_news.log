@@ -1433,3 +1433,4 @@
 2026-12-10 00:00:01 KE | *** DAILY PNL, 24h to 2026-12-10 00:00 Nairobi: 8 trades closed (6 hedged, 2 lost leg, 0 one leg + win, 0 no fill); trade PnL -1.89 (news +4.84, US open +1.46, daily candle -8.19; taker fees 0.00 already deducted) + maker rebate credited +0.00 (earned 0.94, forfeited 0.94: under the $1 minimum) = day total -1.89. Equity $89.12 (free cash $71.30, in 1 open trades $17.82), -10.9% since start; recovery owed: hourly $0.00, cross (US open <-> daily) $8.19
 2026-12-10 00:00:31 KE |    #48 UP leg sold at 0.55 (55c limit, maker, rebate $0.062) Thu 10 Dec 00:00 Nairobi (16:00 ET)
 2026-12-10 00:00:31 KE | *** #48 UP leg sold at 0.55 (maker) Thu 10 Dec 00:00 Nairobi (16:00 ET)
+2026-12-10 00:01:37 KE | alive: equity $89.12, 1 trades open, 48 trades so far
