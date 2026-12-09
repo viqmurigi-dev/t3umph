@@ -1434,3 +1434,9 @@
 2026-12-10 00:00:31 KE |    #48 UP leg sold at 0.55 (55c limit, maker, rebate $0.062) Thu 10 Dec 00:00 Nairobi (16:00 ET)
 2026-12-10 00:00:31 KE | *** #48 UP leg sold at 0.55 (maker) Thu 10 Dec 00:00 Nairobi (16:00 ET)
 2026-12-10 00:01:37 KE | alive: equity $89.12, 1 trades open, 48 trades so far
+2026-12-10 00:08:55 KE |    #48 DOWN leg sold at 0.55 (55c limit, maker, rebate $0.062) Thu 10 Dec 00:08 Nairobi (16:08 ET)
+2026-12-10 00:08:55 KE | *** #48 DOWN leg sold at 0.55 (maker) Thu 10 Dec 00:08 Nairobi (16:08 ET)
+2026-12-10 00:08:55 KE | *** RESULT #48 1h FOMC 09 Dec 2026: HEDGED +1.78; equity $90.91
+2026-12-10 00:08:55 KE | CLOSE #48 1h FOMC 09 Dec 2026: HEDGED +1.78 -> free cash $90.91, equity $90.91
+2026-12-10 00:08:57 KE | ORDERS #49 1h FOMC 09 Dec 2026 (scheduled) candle Thu 10 Dec 01:00 Nairobi (17:00 ET): SPLIT $18.18 into 18.18 Up + 18.18 Down, SELL limits at 55c on both (3063s before the open); stake = 20% of free cash $90.91
+2026-12-10 00:08:57 KE | *** TRADE #49 1h FOMC 09 Dec 2026 (scheduled): orders in, stake $18.18; candle Thu 10 Dec 01:00 Nairobi (17:00 ET)
