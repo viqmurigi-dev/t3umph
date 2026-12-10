@@ -67,7 +67,13 @@ def rebuild_due(now=None):
         return True
     now = now if now is not None else time.time()
     miss = [(sl.get("start", 0), sid, sl.get("end", 0)) for sid, sl in st.get("slots", {}).items() if sl.get("status") == "missed"]
-    return bool(miss) and now >= min(miss)[2] + 120      # the back-fill goes in time order: it can go on once the FIRST missed candle is over
+    if not miss:
+        return False
+    first = min(miss)
+    if now >= first[2] + 120:
+        return True                                      # the back-fill goes in time order: it can go on once the FIRST missed candle is over
+    # the first missed candle is still RUNNING: it may already be a final hedge (both 55c legs sold), which the rebuild settles early. Look about once an hour (never every 5 minutes)
+    return first[0] <= now and now - int(st.get("last_seen") or 0) >= 3000
 
 
 def decide(now):
