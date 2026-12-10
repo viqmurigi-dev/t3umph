@@ -964,10 +964,11 @@ class Engine:
             if len(done) >= 6:
                 break                                                # a few candles per tick: the network calls take time
             s = slots[sid]
-            if now < s["end"] + cfg["bf_delay"]:
+            early = now < s["end"] + cfg["bf_delay"]
+            if early and now < s["start"] + cfg["bf_delay"]:
                 break                                                # an earlier candle is still running / its result is not published yet: the later ones wait for it (time order)
             ch = self.st["chains"][s["chain"]]
-            r = self.backfill_one(sid, s, ch, now, heap, seq)
+            r = self.backfill_one(sid, s, ch, now, heap, seq, early)   # early: a candle that is still running but whose both 55c legs have ALREADY sold is a final HEDGE: settle it now so it does not hold up the later candles
             seq += 1
             if r == "wait":
                 break                                                # data not ready: retry later, keeping time order
@@ -992,7 +993,7 @@ class Engine:
             pos["logged"] = True
             self.dirty = True
 
-    def backfill_one(self, sid, s, ch, now, heap, seq):
+    def backfill_one(self, sid, s, ch, now, heap, seq, early=False):
         cfg = self.cfg
         prev = self.prev_slot(s)
         if prev is not None and prev["status"] == "open":
@@ -1021,6 +1022,8 @@ class Engine:
             ok = [(ts, px, sz) for ts, sd, px, sz in tr if sd == side and et <= ts < s["end"] and px >= TARGET - 1e-9]
             legs[side] = min(ts for ts, _, _ in ok) if ok else None
             shares[side] = sum(sz for _, _, sz in ok)
+        if early and (legs["up"] is None or legs["down"] is None):
+            return "wait"                                          # still running and not hedged yet: the result is not final, wait for the end of the candle
         winner = None
         if (legs["up"] is None) != (legs["down"] is None):          # exactly one leg sold: the winner decides
             winner = self.net.winner(s["tf"], s["start"])
@@ -2199,6 +2202,22 @@ def selftest():
         assert g_["result"] == r_["result"] and g_["role"] == r_["role"], (k_, r_["result"], g_["result"], r_["role"], g_["role"])
         assert abs(f(g_, "stake") - f(r_, "stake")) < 0.05 and abs(f(g_, "pending_loss") - f(r_, "pending_loss")) < 0.02, (k_, g_["stake"], r_["stake"])
     print(f"dly_x (recovery-only dailies): live run and rebuild agree on {len(gotD)} trades ({sum(1 for r in rLD if r['stream'] == 'dly')} daily recovery trades)")
+    # --- a missed candle that is STILL RUNNING but whose two 55c legs have both sold is a final hedge: the rebuild settles it at once (it must not hold up the later candles); not hedged yet -> it waits
+    def hscript2(tf, start, t):
+        if t < start:
+            return 0.5
+        end = start + {"1h": 3600, "4h": 14400, "1d": 86400}[tf]
+        return 0.5 + 0.10 * math.sin((t - start) / (end - start) * 6.3)
+    for hrs_, want_ in ((16, "done"), (8, "missed")):
+        netE = FakeNet(hscript2)
+        engE = Engine(dict(cfgX, backfill=True, bf_days=30, bf_delay=150, bf_from="2026-11-23"), netE, cal, None, lambda m: None, os.path.join(tmp, f"sE{hrs_}.json"), os.path.join(tmp, f"tE{hrs_}.csv"))
+        tE = et_epoch(date(2026, 11, 23), 12, 0) + hrs_ * 3600
+        for _ in range(3):
+            netE.t = tE
+            engE.step(tE)
+            tE += 60
+        sE = [v for v in engE.st["slots"].values() if v["stream"] == "dly" and v["start"] == et_epoch(date(2026, 11, 23), 12)]
+        assert len(sE) == 1 and sE[0]["status"] == want_ and (want_ != "done" or sE[0]["pos"]["res"] == "hedged"), (hrs_, sE)
     # sleeping (rest=1, like GitHub Actions): the bot sleeps between candles and a NEW process wakes up from the saved state; the daily candles run 24 h, fills happen while it sleeps
     cfgXR = dict(cfgX, rest=True, wake=900, early=True)
     netXR = FakeNet(xscript)
