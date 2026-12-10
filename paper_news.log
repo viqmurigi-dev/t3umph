@@ -1651,3 +1651,9 @@
 2026-12-10 15:00:01 KE | *** #34 DOWN leg sold at 0.55 (maker) Thu 10 Dec 15:00 Nairobi (07:00 ET)
 2026-12-10 15:09:19 KE | alive: equity $142.49, 1 trades open, 34 trades so far
 2026-12-10 15:19:19 KE | alive: equity $142.49, 1 trades open, 34 trades so far
+2026-12-10 15:23:59 KE |    #34 UP leg sold at 0.55 (55c limit, maker, rebate $0.099) Thu 10 Dec 15:23 Nairobi (07:23 ET)
+2026-12-10 15:23:59 KE | *** #34 UP leg sold at 0.55 (maker) Thu 10 Dec 15:23 Nairobi (07:23 ET)
+2026-12-10 15:23:59 KE | *** RESULT #34 1h CPI 10 Dec 2026: HEDGED +2.85; equity $145.34
+2026-12-10 15:23:59 KE | CLOSE #34 1h CPI 10 Dec 2026: HEDGED +2.85 -> free cash $145.34, equity $145.34
+2026-12-10 15:24:01 KE | ORDERS #35 1h CPI 10 Dec 2026 (scheduled) candle Thu 10 Dec 16:00 Nairobi (08:00 ET): SPLIT $29.06 into 29.06 Up + 29.06 Down, SELL limits at 55c on both (2159s before the open); stake = 20% of free cash $145.34
+2026-12-10 15:24:01 KE | *** TRADE #35 1h CPI 10 Dec 2026 (scheduled): orders in, stake $29.06; candle Thu 10 Dec 16:00 Nairobi (08:00 ET)
