@@ -1721,3 +1721,4 @@
 2026-12-10 19:02:20 KE | CLOSE #39 1h CPI 10 Dec 2026: HEDGED +3.12 -> free cash $159.26, equity $159.26
 2026-12-10 19:09:20 KE | alive: equity $159.26, 0 trades open, 39 trades so far
 2026-12-10 19:19:20 KE | alive: equity $159.26, 0 trades open, 39 trades so far
+2026-12-10 19:25:18 KE | stopped by user (state saved)
