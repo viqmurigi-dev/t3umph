@@ -1682,3 +1682,4 @@
 2026-12-10 16:31:11 KE | *** RESULT #36 4h CPI 10 Dec 2026: HEDGED +2.33; equity $150.57
 2026-12-10 16:31:11 KE | CLOSE #36 4h CPI 10 Dec 2026: HEDGED +2.33 -> free cash $125.58, equity $150.57
 2026-12-10 16:31:50 KE | *** CPI report PUBLISHED (December 10, 2026) - the Thu 10 Dec 16:30 Nairobi (08:30 ET) release happened; the hourly candles around it are live.
+2026-12-10 16:39:19 KE | alive: equity $150.57, 1 trades open, 37 trades so far
