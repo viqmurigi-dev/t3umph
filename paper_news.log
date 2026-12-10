@@ -1632,3 +1632,6 @@
 2026-12-10 13:50:00 KE | *** 5 min until the first CPI orders go in: orders Thu 10 Dec 13:55 Nairobi (05:55 ET), first candle Thu 10 Dec 14:00 Nairobi (06:00 ET), release Thu 10 Dec 16:30 Nairobi (08:30 ET)
 2026-12-10 13:55:00 KE | ORDERS #33 1h CPI 10 Dec 2026 (scheduled) candle Thu 10 Dec 14:00 Nairobi (06:00 ET): SPLIT $27.94 into 27.94 Up + 27.94 Down, SELL limits at 55c on both (300s before the open); stake = 20% of free cash $139.70
 2026-12-10 13:55:00 KE | *** TRADE #33 1h CPI 10 Dec 2026 (scheduled): orders in, stake $27.94; candle Thu 10 Dec 14:00 Nairobi (06:00 ET)
+2026-12-10 13:59:18 KE | alive: equity $139.70, 1 trades open, 33 trades so far
+2026-12-10 14:00:56 KE |    #33 UP leg sold at 0.55 (55c limit, maker, rebate $0.097) Thu 10 Dec 14:00 Nairobi (06:00 ET)
+2026-12-10 14:00:56 KE | *** #33 UP leg sold at 0.55 (maker) Thu 10 Dec 14:00 Nairobi (06:00 ET)
