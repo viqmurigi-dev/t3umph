@@ -11,7 +11,7 @@ def windows(now):
     cal = pn.Calendar()
     d = pn.et_date(now)
     w = []
-    for c in pn.plan_chains(cal, d - timedelta(days=1), d + timedelta(days=1), True):
+    for c in pn.plan_chains(cal, d - timedelta(days=1), d + timedelta(days=1), True, open_nx=True):
         for s, e in c.slots:
             if c.tf == "1h":
                 w.append((s - LEAD - 60, e + 900))          # 15 min after the candle: time for the result (winner) to be published and the trade to settle
