@@ -8,12 +8,12 @@ WHAT IT TRADES (BTC "Up or Down" markets, all times shown in NAIROBI time (EAT, 
            daily    the daily candle that contains the release (noon-to-noon ET)
   OPEN   the 09:00-10:00 ET hourly candle on weekdays that are NOT 8:30-release days (US stock open; also skipped on US market holidays). FOMC days HAVE a US open (their news hours start at 12:00 ET); fomcopen=0 skips it.
          On NFP/CPI/PPI days the 09:00 ET candle is inside the news hours and acts as the US open for recovery.
-  DAILY  the noon-to-noon ET daily candle is traded ONLY as the NEWS daily candle of a release day (scheduled). With the default rules (xrec6) nothing else is recovered on a daily candle.
-         (dlyx=0 brings back a scheduled daily trade on every day; h6mode=dly / opennx=0 bring back the older daily recoveries.)
-  RECOVERY (xrec6, the default): a LOSS on the US open is recovered on the very next HOURLY candle (10:00-11:00 ET), staked xmult (default 10) x the loss, never more than cap x free cash.
-         A LOSS on the 6th news hour is simply taken (h6mode=none: no 7th-hour trade, no daily recovery). A LOSS on a NEWS DAILY candle is recovered on the next US open (10x).
-         The hourly news candles keep their own next-candle recovery (hours 1-5), and the 09:00 ET candle inside an NFP/CPI/PPI chain acts as a US open: when it is busy recovering its own chain loss,
-         the waiting daily loss is pushed to the next US open. One loss per US open (oldest first). A recovery candle that itself loses ACKNOWLEDGES the loss: it is never chased or pooled again.
+  DAILY  the noon-to-noon ET daily candle is traded ONLY as the NEWS daily candle of a release day (scheduled). With the default rules (xrec7) nothing else is recovered on a daily candle.
+         (dlyx=0 brings back a scheduled daily trade on every day; opennx=1 / h6mode=none|dly / openself=0 bring back the older recoveries.)
+  RECOVERY (xrec7, the default): every LOSS on the US open, on a news 4-hour candle, on a news 6th hour (one that was not itself a recovery of the 5th) and on a news daily candle is recovered on the NEXT US OPEN,
+         staked xmult (default 10) x the loss, never more than cap x free cash. One loss per US open, oldest first (the next US open takes the next waiting loss). A recovery candle that itself loses
+         ACKNOWLEDGES the loss: it is never chased or queued again. The hourly news candles keep their own next-hour recovery (hours 1-5), and the 09:00 ET candle inside an NFP/CPI/PPI chain acts as a US open:
+         when it is busy recovering its own chain loss, the waiting loss is pushed to the next US open.
 
 THE TRADE (the "55c hedge", per candle)
   5 MINUTES BEFORE the candle opens the stake is SPLIT into a pair ($1 -> 1 Up + 1 Down share, free) and a LIMIT SELL at 55c is placed on each leg.
@@ -91,7 +91,7 @@ GAMMA, CLOB = "https://gamma-api.polymarket.com", "https://clob.polymarket.com"
 DATA = "https://data-api.polymarket.com"
 FEE = 0.07
 TARGET = 0.55
-RULES = "xrec6"                     # version of the trading rules in the saved state (a state without it is archived and replayed under the new rules)
+RULES = "xrec7"                     # version of the trading rules in the saved state (a state without it is archived and replayed under the new rules)
 ARCHIVE = os.path.join(HERE, "archive_old_rules")
 BREAK_EVEN = 0.818                  # hedge rate needed for +EV (hedged +0.10, one-leg miss -0.45)
 TRADES_CSV = os.path.join(HERE, "paper_news_trades.csv")
@@ -1118,7 +1118,7 @@ class Engine:
             self.st["locked"] = 0.0
         ch = self.st["chains"][s["chain"]]
         h6 = pnl < -1e-9 and self.h6_on() and self.is_h6(s)              # a loss on the 6th hourly candle: no 7th-hour recovery, it goes to the next daily candle
-        h6n = pnl < -1e-9 and self.cfg.get("h6_mode", "dly") == "none" and self.is_h6(s)      # h6mode=none: a loss on the 6th hour is simply taken: no 7th-hour trade, nothing pooled
+        h6n = pnl < -1e-9 and self.cfg.get("h6_mode", "dly") in ("none", "open") and self.is_h6(s)      # h6mode=none: a loss on the 6th hour is simply taken (no 7th-hour trade, nothing pooled); h6mode=open: no 7th-hour trade either, the loss waits for the next US open
         if ch["recov"]:
             # recovery lasts ONE candle: a loss on an ordinary candle sets the pending amount for the very next candle;
             # whatever that recovery candle does not win back (or loses) is taken as a realised loss, no further chasing
@@ -1135,9 +1135,21 @@ class Engine:
                 ch["pend"], ch["pend_for"] = 0.0, None
         pooled = 0.0
         is_dloss = s["stream"] == "dly" or (s["stream"] == "news" and s["tf"] == "1d" and self.cfg.get("ndly_rec", True))      # a news-release daily candle is a daily candle too: its loss is recovered on the next US open
-        if self.cfg.get("xrec", True) and ((s["stream"] == "open" and not self.cfg.get("open_nx", False)) or is_dloss) and not pos.get("xrec") and pnl < -1e-9:
-            pooled = -pnl                                       # cross recovery: this loss is owed to the next candle of the OTHER kind
-            self.x_add("open" if is_dloss else "dly", pooled, "dly" if is_dloss else "open", now)
+        tgt = kind_p = None
+        if self.cfg.get("xrec", True) and not pos.get("xrec") and pnl < -1e-9:
+            if s["stream"] == "open" and self.cfg.get("open_self", False):
+                tgt, kind_p = "open", "open"                    # xrec7: a US-open loss is recovered on the NEXT US open
+            elif s["stream"] == "open" and not self.cfg.get("open_nx", False):
+                tgt, kind_p = "dly", "open"                     # older rules: a US-open loss is recovered on the next daily candle
+            elif is_dloss:
+                tgt, kind_p = "open", "dly"                     # a lost news daily is recovered on the next US open
+            elif self.cfg.get("f4_open", False) and s["stream"] == "news" and s["tf"] == "4h":
+                tgt, kind_p = "open", "f4"                      # xrec7: a lost news 4-hour candle is recovered on the next US open
+            elif self.cfg.get("h6_mode", "dly") == "open" and self.is_h6(s) and pos["pend0"] <= 1e-9:
+                tgt, kind_p = "open", "h6"                      # xrec7: a lost 6th hour (that was not itself a recovery of the 5th) is recovered on the next US open
+        if kind_p:
+            pooled = -pnl                                       # cross recovery: this loss is owed to the next recovery candle
+            self.x_add(tgt, pooled, kind_p, now)
         if h6:
             ch["pend"], ch["pend_for"] = 0.0, None
             pooled = -pnl
@@ -1151,10 +1163,10 @@ class Engine:
         if not pos.get("backfill"):
             self.ping(f"RESULT #{pos['n']} {s['tf']} {s['label']}: {res.upper()} {pnl:+.2f}; equity ${self.equity:.2f}"
                       + (f"; recovery stake next candle ~${ch['pend'] / 0.10:.0f}" if ch["recov"] and ch["pend"] > 0 else "")
-                      + (f"; loss ${pooled:.2f} goes to the {'US open' if is_dloss else 'daily'} recovery" if pooled > 0 else ""))
+                      + (f"; loss ${pooled:.2f} goes to the {'US open' if tgt == 'open' else 'daily'} recovery" if pooled > 0 else ""))
         self.log(f"CLOSE #{pos['n']} {s['tf']} {s['label']}: {res.upper()} {pnl:+.2f} -> free cash ${self.st['cash']:.2f}, equity ${self.equity:.2f}"
                  + (f"  | pending loss on this chain ${ch['pend']:.2f}" if ch["recov"] and ch["pend"] > 0 else "")
-                 + (f"  | loss ${pooled:.2f} pooled: recovered on the next {'US open' if is_dloss else 'daily candle'} (xmult {self.cfg.get('xmult', 10.0):g}x)" if pooled > 0 else "")
+                 + (f"  | loss ${pooled:.2f} pooled: recovered on the next {'US open' if tgt == 'open' else 'daily candle'} (xmult {self.cfg.get('xmult', 10.0):g}x)" if pooled > 0 else "")
                  + (" | this was a cross-recovery trade (a loss here is not pooled again)" if pos.get("xrec") else ""))
 
     def settle(self, s, now):
@@ -1427,7 +1439,7 @@ def cfg_from(args):
             "ntfy": args.get("ntfy", ""), "recov_tfs": tuple(x for x in args.get("recov_tfs", "1h").split(",") if x),
             "lead": int(args.get("lead", 300)), "base": "total" if args.get("base", "free") == "total" else "free", "rebate": float(args.get("rebate", 0.20)), "rebate_hour": int(args.get("rebate_hour", 0)), "rebate_carry": args.get("rebate_carry", "0") == "1",
             "backfill": args.get("backfill", "1") != "0", "tradealerts": args.get("tradealerts", "1") != "0", "early": args.get("early", "1") != "0", "rest": args.get("rest", "0") == "1", "wake": int(args.get("wake", 6000)), "bf_days": int(args.get("bf_days", 60)), "bf_delay": int(args.get("bf_delay", 150)),
-            "xrec": args.get("xrec", "1") != "0", "dly_x": args.get("dlyx", "1") != "0", "xmult": float(args.get("xmult", 10)), "h6d": args.get("h6d", "1") != "0", "h6_mode": args.get("h6mode", "none"), "open_nx": args.get("opennx", "1") != "0", "ndly_rec": args.get("ndly", "1") != "0", "nopen_rec": args.get("nopen", "1") != "0", "fomc_open": args.get("fomcopen", "1") != "0", "daily_hol": args.get("dailyhol", "1") != "0", "daily_on": args.get("daily", "1") != "0", "bf_from": args.get("bf_from", "2026-11-18")}
+            "xrec": args.get("xrec", "1") != "0", "dly_x": args.get("dlyx", "1") != "0", "xmult": float(args.get("xmult", 10)), "h6d": args.get("h6d", "1") != "0", "h6_mode": args.get("h6mode", "open"), "open_nx": args.get("opennx", "0") != "0", "open_self": args.get("openself", "1") != "0", "f4_open": args.get("f4open", "1") != "0", "ndly_rec": args.get("ndly", "1") != "0", "nopen_rec": args.get("nopen", "1") != "0", "fomc_open": args.get("fomcopen", "1") != "0", "daily_hol": args.get("dailyhol", "1") != "0", "daily_on": args.get("daily", "1") != "0", "bf_from": args.get("bf_from", "2026-11-18")}
 
 
 def logger():
@@ -1476,7 +1488,7 @@ def cmd_schedule(args):
         print(f"\nDAILY candle (noon-to-noon ET) EVERY day incl. weekends and US holidays: {len(dls)} candles in this period (a release's daily candle is the news daily candle above). First ones:")
         for c in dls[:5]:
             print(f"     {stamp(c.slots[0][0])}  ->  {stamp(c.slots[0][1])}")
-        print("     CROSS RECOVERY: a US-open loss is recovered on the next daily candle, a daily loss on the next US open (xmult x the loss, default 10x).")
+        print("     RECOVERY: a loss on the US open, the news 4-hour candle, the news 6th hour or the news daily candle is recovered on the NEXT US OPEN (xmult x the loss, default 10x; one loss per US open, oldest first).")
     last = cal.last_date()
     print(f"\nCalendar covers releases up to {last:%d %b %Y}." if last else "")
 
@@ -1511,7 +1523,7 @@ def migrate_state(state, cfg, log, files=None, archive=None):
                     b, e = os.path.splitext(os.path.basename(f))
                     os.replace(f, os.path.join(arch, f"{b}_{tag}{e}"))
                     moved.append(os.path.basename(f))
-            log(f"NEW RULES ({RULES}): a US-open loss is recovered on the NEXT HOUR (10:00 ET) at {cfg['xmult']:g}x; a 6th-hour loss is taken (no recovery); the daily candle is traded only as the news daily, and a lost news daily is recovered on the next US open at {cfg['xmult']:g}x; a recovery candle that loses is acknowledged (never chased). "
+            log(f"NEW RULES ({RULES}): every loss on the US open, the news 4-hour candle, the news 6th hour and the news daily candle is recovered on the NEXT US OPEN at {cfg['xmult']:g}x (one loss per US open, oldest first); the daily candle is traded only as the news daily; hours 1-5 of a news chain keep their own next-hour recovery; a recovery candle that loses is acknowledged (never chased or queued again). "
                 f"The old account (equity ${state['cash'] + state['locked']:.2f}, {state.get('trades', 0)} trades) and its files {', '.join(moved)} were moved to archive_old_rules/. "
                 f"A fresh ${cfg['capital']:.0f} account is replayed from {cfg['bf_from']} 00:00 ET from the real Polymarket trades.")
         except Exception as e:
@@ -1544,7 +1556,7 @@ def cmd_run(args):
     eng.notify = notify
     lst = Listener(cal, net.fetch_page, notify, eng.st)
     log(f"PAPER TRADER started - NO ORDERS ARE PLACED. capital ${eng.equity:.2f}, stake {cfg['stake']:.0%} of {'free cash' if cfg['base'] == 'free' else 'total capital (never more than the free cash)'}, orders {cfg['lead'] // 60} min before each candle, recovery {'10x loss on %s (cap %.0f%%)' % (','.join(cfg['recov_tfs']), cfg['cap'] * 100) if cfg['recovery'] else 'off'}, "
-        f"US open {'on' if cfg['open_on'] else 'off'} (a loss is recovered on the next hour at {cfg['xmult']:g}x: {'on' if cfg.get('open_nx') else 'off'}), 6th-hour loss {'taken, no recovery' if cfg.get('h6_mode') == 'none' else 'recovered on the next daily'}, daily candle {('only as news daily / recovery' if cfg.get('dly_x') else 'every day') if cfg['daily_on'] else 'off'} (a lost news daily is recovered on the next US open), cross recovery {'%gx' % cfg['xmult'] if cfg['xrec'] else 'off'}, back-fill {'from ' + cfg['bf_from'] + ' (up to %d days)' % cfg['bf_days'] if cfg['backfill'] else 'off'}. Times are Nairobi time first.")
+        f"US open {'on' if cfg['open_on'] else 'off'} (a US-open loss is recovered on the {'next US open' if cfg.get('open_self') else ('next hour at %gx' % cfg['xmult'] if cfg.get('open_nx') else 'next daily')}), 4h loss {'recovered on the next US open' if cfg.get('f4_open') else 'taken'}, 6th-hour loss {'recovered on the next US open' if cfg.get('h6_mode') == 'open' else ('taken, no recovery' if cfg.get('h6_mode') == 'none' else 'recovered on the next daily')}, daily candle {('only as news daily / recovery' if cfg.get('dly_x') else 'every day') if cfg['daily_on'] else 'off'} (a lost news daily is recovered on the next US open), cross recovery {'%gx' % cfg['xmult'] if cfg['xrec'] else 'off'}, back-fill {'from ' + cfg['bf_from'] + ' (up to %d days)' % cfg['bf_days'] if cfg['backfill'] else 'off'}. Times are Nairobi time first.")
     nxt = sorted((d, k) for d, k in cal.events() if d >= et_date(int(time.time())))[:4]
     for d, k in nxt:
         log(f"upcoming: {k} {d:%a %d %b} release {stamp(et_epoch(d, *REL_TIME[k]))}")
@@ -2266,6 +2278,67 @@ def selftest():
     assert t8[0]["role"] == "recovery" and abs(gQ(t8[0], "pending_loss") - Ld) < 0.02 and t8[0]["result"] == "hedged" and not t8n, (t8, Ld)        # the pushed daily loss is recovered on the following US open
     assert not engQ.st["xq"]["open"] and not engQ.st["xq"]["dly"] and not any(engQ.st["xpool"].values()), (engQ.st["xq"], engQ.st["xpool"])
     assert not [r for r in rQ if r["stream"] == "dly"]                                                    # no scheduled daily other than the news daily candles
+    # --- NEW (xrec7): a loss on the US open, the news 4-hour candle, the news 6th hour and the news daily candle is recovered on the NEXT US OPEN (one loss per open, oldest first); a lost recovery is acknowledged
+    E7 = lambda d, h: et_epoch(d, h)
+    XS7 = {("1h", E7(date(2026, 11, 30), 9)): "lose", ("1h", E7(date(2026, 12, 1), 9)): "hedge",                  # Mon open lost -> Tue open is its recovery and hedges
+           ("1h", E7(date(2026, 12, 2), 9)): "lose", ("1h", E7(date(2026, 12, 3), 9)): "lose",                   # Wed open lost -> Thu open recovery LOSES -> acknowledged (Fri open is an ordinary open again)
+           ("4h", E7(date(2026, 12, 9), 12)): "lose", ("1h", E7(date(2026, 12, 9), 17)): "lose", ("1d", E7(date(2026, 12, 9), 12)): "lose",      # FOMC: 4h, 6th hour and daily all lose
+           ("1h", E7(date(2026, 12, 10), 8)): "lose", ("1h", E7(date(2026, 12, 10), 9)): "hedge",                # CPI chain: the 09:00 ET candle is the chain's own recovery -> waiting losses are pushed on
+           ("1h", E7(date(2026, 12, 11), 9)): "hedge", ("1h", E7(date(2026, 12, 14), 9)): "hedge", ("1h", E7(date(2026, 12, 15), 9)): "hedge"}
+
+    def x7script(tf, start, t):
+        k = XS7.get((tf, start), "none")
+        if t < start:
+            return 0.5
+        end = start + {"1h": 3600, "4h": 14400, "1d": 86400}[tf]
+        frac = (t - start) / (end - start)
+        if k == "lose":
+            return 0.5 + 0.45 * min(1, frac * 3)
+        if k == "hedge":
+            return 0.5 + 0.10 * math.sin(frac * 6.3)
+        return 0.5 + 0.01 * math.sin(frac * 6.3)
+    cfg7 = dict(cfgX, xmult=10.0, dly_x=True, open_nx=False, open_self=True, f4_open=True, h6_mode="open", backfill=False)
+    net7 = FakeNet(x7script)
+    sp7_, cp7_ = os.path.join(tmp, "s7x.json"), os.path.join(tmp, "t7x.csv")
+    eng7x = Engine(cfg7, net7, cal, None, lambda m: None, sp7_, cp7_)
+    t7x, t7x1 = et_epoch(date(2026, 11, 30), 8, 30), et_epoch(date(2026, 12, 15), 11, 30)
+    while t7x < t7x1:
+        net7.t = t7x
+        eng7x.step(t7x)
+        t7x += 60
+        assert abs(eng7x.st["cash"] + eng7x.st["locked"] - eng7x.equity) < 1e-9 and eng7x.st["cash"] >= -1e-6
+    r7x = list(csv.DictReader(open(cp7_)))
+    g7 = lambda r, k: float(r[k])
+    def row7(d, h, stream=None, mk="1h"):
+        k_ = f"{d:%Y-%m-%d} {h:02d}:"
+        return [r for r in r7x if r["start_et"].startswith(k_) and (stream is None or r["stream"] == stream) and r["market"] == mk]
+    m0, m1 = row7(date(2026, 11, 30), 9, "open")[0], row7(date(2026, 12, 1), 9, "open")[0]
+    assert m0["result"] == "miss_lose" and m1["role"] == "recovery" and abs(g7(m1, "pending_loss") - 0.45 * g7(m0, "stake")) < 0.02 and m1["result"] == "hedged", (m0, m1)
+    assert abs(g7(m1, "pnl") - 0.45 * g7(m0, "stake")) < 0.02, m1                                            # the recovery wins the loss back
+    w0, w1 = row7(date(2026, 12, 2), 9, "open")[0], row7(date(2026, 12, 3), 9, "open")[0]
+    assert w0["result"] == "miss_lose" and w1["role"] == "recovery" and w1["result"] == "miss_lose", (w0, w1)
+    f4 = row7(date(2026, 12, 4), 9, "open")
+    assert len(f4) == 1 and f4[0]["role"] == "scheduled" and g7(f4[0], "pending_loss") == 0.0, f4         # the lost recovery was acknowledged: nothing left waiting
+    assert not [r for r in r7x if r["stream"] == "open" and r["start_et"][11:13] != "09"]                   # no next-hour (10:00 ET) trade after a lost open any more
+    n4 = [r for r in r7x if r["stream"] == "news" and r["market"] == "4h" and r["start_et"].startswith("2026-12-09")]
+    assert len(n4) == 1 and n4[0]["result"] == "miss_lose", n4
+    L4 = 0.45 * g7(n4[0], "stake")
+    f6 = [r for r in r7x if r["stream"] == "news" and r["market"] == "1h" and r["start_et"].startswith("2026-12-09")]
+    assert [r["start_et"][11:13] for r in f6] == ["12", "13", "14", "15", "16", "17"], [r["start_et"] for r in f6]      # no 7th-hour trade
+    L6 = 0.45 * g7(f6[-1], "stake")
+    assert f6[-1]["result"] == "miss_lose", f6[-1]
+    nd7 = [r for r in r7x if r["stream"] == "news" and r["market"] == "1d"]
+    assert len(nd7) == 1 and nd7[0]["result"] == "miss_lose", nd7
+    Ld7 = 0.45 * g7(nd7[0], "stake")
+    cp7 = [r for r in r7x if r["start_et"].startswith("2026-12-10") and r["market"] == "1h" and r["stream"] == "news"]
+    h97 = [r for r in cp7 if r["start_et"][11:13] == "09"][0]
+    assert abs(g7(h97, "pending_loss") - 0.45 * g7([r for r in cp7 if r["start_et"][11:13] == "08"][0], "stake")) < 0.02, h97      # the chain's own recovery has priority
+    a1, a2, a3 = row7(date(2026, 12, 11), 9, "open")[0], row7(date(2026, 12, 14), 9, "open")[0], row7(date(2026, 12, 15), 9, "news")[0]      # 15 Dec is a release day: its 09:00 ET news candle acts as the US open
+    assert a1["role"] == "recovery" and abs(g7(a1, "pending_loss") - L4) < 0.02 and a1["result"] == "hedged", (a1, L4)        # oldest first: the 4h loss
+    assert a2["role"] == "recovery" and abs(g7(a2, "pending_loss") - L6) < 0.02 and a2["result"] == "hedged", (a2, L6)        # then the 6th-hour loss
+    assert abs(g7(a3, "pending_loss") - Ld7) < 0.02 and a3["result"] == "hedged", (a3, Ld7)       # then the news daily loss
+    assert not eng7x.st["xq"]["open"] and not eng7x.st["xq"]["dly"] and not any(eng7x.st["xpool"].values()), (eng7x.st["xq"], eng7x.st["xpool"])
+    assert not [r for r in r7x if r["stream"] == "dly"]
     # --- a missed candle that is STILL RUNNING but whose two 55c legs have both sold is a final hedge: the rebuild settles it at once (it must not hold up the later candles); not hedged yet -> it waits
     def hscript2(tf, start, t):
         if t < start:
