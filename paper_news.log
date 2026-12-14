@@ -297,3 +297,6 @@
 2026-12-14 19:25:20 KE | alive: equity $164.02, 0 trades open, 38 trades so far
 2026-12-14 19:35:20 KE | alive: equity $164.02, 0 trades open, 38 trades so far
 2026-12-14 19:45:20 KE | alive: equity $164.02, 0 trades open, 38 trades so far
+2026-12-14 19:55:01 KE | ORDERS #39 1d PPI 15 Dec 2026 (scheduled) candle Mon 14 Dec 20:00 Nairobi (12:00 ET): SPLIT $32.80 into 32.80 Up + 32.80 Down, SELL limits at 55c on both (300s before the open); stake = 20% of free cash $164.02
+2026-12-14 19:55:01 KE | *** TRADE #39 1d PPI 15 Dec 2026 (scheduled): orders in, stake $32.80; candle Mon 14 Dec 20:00 Nairobi (12:00 ET)
+2026-12-14 19:55:01 KE | *** SLEEP: nothing to watch for a long while; the bot restarts at about Tue 15 Dec 12:20 Nairobi (04:20 ET), 100 min before the next thing it needs to do. Open orders stay in the state; their fills are re-checked from the real trades on waking. Equity $164.02
