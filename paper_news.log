@@ -335,3 +335,9 @@
 2026-12-15 13:58:12 KE |    #40 DOWN leg sold at 0.55 (55c limit, maker, rebate $0.091) Tue 15 Dec 13:58 Nairobi (05:58 ET)
 2026-12-15 13:58:12 KE | *** #40 DOWN leg sold at 0.55 (maker) Tue 15 Dec 13:58 Nairobi (05:58 ET)
 2026-12-15 14:00:10 KE | alive: equity $164.02, 2 trades open, 40 trades so far
+2026-12-15 14:00:50 KE |    #40 UP leg sold at 0.55 (55c limit, maker, rebate $0.091) Tue 15 Dec 14:00 Nairobi (06:00 ET)
+2026-12-15 14:00:50 KE | *** #40 UP leg sold at 0.55 (maker) Tue 15 Dec 14:00 Nairobi (06:00 ET)
+2026-12-15 14:00:50 KE | *** RESULT #40 1h PPI 15 Dec 2026: HEDGED +2.62; equity $166.64
+2026-12-15 14:00:50 KE | CLOSE #40 1h PPI 15 Dec 2026: HEDGED +2.62 -> free cash $133.84, equity $166.64
+2026-12-15 14:00:52 KE | ORDERS #41 1h PPI 15 Dec 2026 (scheduled) candle Tue 15 Dec 15:00 Nairobi (07:00 ET): SPLIT $26.76 into 26.76 Up + 26.76 Down, SELL limits at 55c on both (3548s before the open); stake = 20% of free cash $133.84
+2026-12-15 14:00:52 KE | *** TRADE #41 1h PPI 15 Dec 2026 (scheduled): orders in, stake $26.76; candle Tue 15 Dec 15:00 Nairobi (07:00 ET)
