@@ -424,3 +424,8 @@
 2026-12-15 19:36:28 KE | alive: equity $166.85, 2 trades open, 46 trades so far
 2026-12-15 19:46:28 KE | alive: equity $166.85, 2 trades open, 46 trades so far
 2026-12-15 19:56:28 KE | alive: equity $166.85, 2 trades open, 46 trades so far
+2026-12-15 20:00:00 KE | *** RESULT #39 1d PPI 15 Dec 2026: MISS_LOSE -14.76; equity $152.09; loss $14.76 goes to the US open recovery
+2026-12-15 20:00:00 KE | CLOSE #39 1d PPI 15 Dec 2026: MISS_LOSE -14.76 -> free cash $130.68, equity $152.09  | loss $14.76 pooled: recovered on the next US open (xmult 10x)
+2026-12-15 20:00:00 KE | *** RESULT #42 4h PPI 15 Dec 2026: MISS_LOSE -9.63; equity $142.46; loss $9.63 goes to the US open recovery
+2026-12-15 20:00:00 KE | CLOSE #42 4h PPI 15 Dec 2026: MISS_LOSE -9.63 -> free cash $142.46, equity $142.46  | loss $9.63 pooled: recovered on the next US open (xmult 10x)
+2026-12-15 20:00:00 KE | *** SLEEP: nothing to watch for a long while; the bot restarts at about Wed 16 Dec 15:20 Nairobi (07:20 ET), 100 min before the next thing it needs to do. Open orders stay in the state; their fills are re-checked from the real trades on waking. Equity $142.46
