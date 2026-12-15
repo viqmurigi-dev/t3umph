@@ -354,3 +354,5 @@
 2026-12-15 15:30:10 KE | alive: equity $166.64, 2 trades open, 41 trades so far
 2026-12-15 15:40:10 KE | alive: equity $166.64, 2 trades open, 41 trades so far
 2026-12-15 15:50:10 KE | alive: equity $166.64, 2 trades open, 41 trades so far
+2026-12-15 15:55:00 KE | ORDERS #42 4h PPI 15 Dec 2026 (scheduled) candle Tue 15 Dec 16:00 Nairobi (08:00 ET): SPLIT $21.41 into 21.41 Up + 21.41 Down, SELL limits at 55c on both (300s before the open); stake = 20% of free cash $107.08
+2026-12-15 15:55:00 KE | *** TRADE #42 4h PPI 15 Dec 2026 (scheduled): orders in, stake $21.41; candle Tue 15 Dec 16:00 Nairobi (08:00 ET)
