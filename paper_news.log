@@ -378,3 +378,6 @@
 2026-12-15 16:31:40 KE | *** PPI report PUBLISHED (December 15, 2026) - the Tue 15 Dec 16:30 Nairobi (08:30 ET) release happened; the hourly candles around it are live.
 2026-12-15 16:40:10 KE | alive: equity $164.64, 3 trades open, 44 trades so far
 2026-12-15 16:50:10 KE | alive: equity $164.64, 3 trades open, 44 trades so far
+2026-12-15 17:00:10 KE | alive: equity $164.64, 3 trades open, 44 trades so far
+2026-12-15 17:00:34 KE |    #44 DOWN leg sold at 0.55 (55c limit, maker, rebate $0.077) Tue 15 Dec 17:00 Nairobi (09:00 ET)
+2026-12-15 17:00:34 KE | *** #44 DOWN leg sold at 0.55 (maker) Tue 15 Dec 17:00 Nairobi (09:00 ET)
