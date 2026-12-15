@@ -356,3 +356,8 @@
 2026-12-15 15:50:10 KE | alive: equity $166.64, 2 trades open, 41 trades so far
 2026-12-15 15:55:00 KE | ORDERS #42 4h PPI 15 Dec 2026 (scheduled) candle Tue 15 Dec 16:00 Nairobi (08:00 ET): SPLIT $21.41 into 21.41 Up + 21.41 Down, SELL limits at 55c on both (300s before the open); stake = 20% of free cash $107.08
 2026-12-15 15:55:00 KE | *** TRADE #42 4h PPI 15 Dec 2026 (scheduled): orders in, stake $21.41; candle Tue 15 Dec 16:00 Nairobi (08:00 ET)
+2026-12-15 16:00:00 KE | *** RESULT #41 1h PPI 15 Dec 2026: MISS_LOSE -12.04; equity $154.60; recovery stake next candle ~$120
+2026-12-15 16:00:00 KE | CLOSE #41 1h PPI 15 Dec 2026: MISS_LOSE -12.04 -> free cash $100.39, equity $154.60  | pending loss on this chain $12.04
+2026-12-15 16:00:00 KE | ORDERS #43 1h PPI 15 Dec 2026 (scheduled) candle Tue 15 Dec 16:00 Nairobi (08:00 ET): SPLIT $100.39 into 100.39 Up + 100.39 Down, SELL limits at 55c on both (at the open); stake = 10x pending loss $12.04 (capped at 100% of free cash)
+2026-12-15 16:00:00 KE | *** TRADE #43 1h PPI 15 Dec 2026 (scheduled): orders in, stake $100.39 (10x pending loss $12.04); candle Tue 15 Dec 16:00 Nairobi (08:00 ET)
+2026-12-15 16:00:10 KE | alive: equity $154.60, 3 trades open, 43 trades so far
