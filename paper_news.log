@@ -489,3 +489,8 @@
 2026-12-17 17:26:01 KE | alive: equity $159.86, 1 trades open, 48 trades so far
 2026-12-17 17:36:01 KE | alive: equity $159.86, 1 trades open, 48 trades so far
 2026-12-17 17:46:01 KE | alive: equity $159.86, 1 trades open, 48 trades so far
+2026-12-17 17:53:13 KE |    #48 UP leg sold at 0.55 (55c limit, maker, rebate $0.334) Thu 17 Dec 17:53 Nairobi (09:53 ET)
+2026-12-17 17:53:13 KE | *** #48 UP leg sold at 0.55 (maker) Thu 17 Dec 17:53 Nairobi (09:53 ET)
+2026-12-17 17:53:13 KE | *** RESULT #48 1h US open 17 Dec 2026: HEDGED +9.63; equity $169.49
+2026-12-17 17:53:13 KE | CLOSE #48 1h US open 17 Dec 2026: HEDGED +9.63 -> free cash $169.49, equity $169.49 | this was a cross-recovery trade (a loss here is not pooled again)
+2026-12-17 17:53:13 KE | *** SLEEP: nothing to watch for a long while; the bot restarts at about Fri 18 Dec 15:20 Nairobi (07:20 ET), 100 min before the next thing it needs to do. Open orders stay in the state; their fills are re-checked from the real trades on waking. Equity $169.49
