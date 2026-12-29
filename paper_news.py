@@ -280,8 +280,7 @@ class Calendar:
                 built = {D(x) for x in BUILTIN[kind]}
                 added = sorted(d for d in ds if d >= today and d not in built and not self.suspect(kind, d))
                 gone = sorted(d for d in built if today <= d <= max(ds) and d not in ds)
-                if added:
-                    msgs.append(f"ALERT calendar: NEW {kind} date(s) online, now included: " + ", ".join(f"{d:%a %d %b %Y}" for d in added))
+                # newly found online dates are still added to the calendar (self.online below) but are no longer announced one by one: the phone gets the NEXT dates (see next_news)
                 if gone:
                     msgs.append(f"ALERT calendar: {kind} date(s) NOT confirmed online (postponed? check by hand, 'remove' them in calendar.json if cancelled): "
                                 + ", ".join(f"{d:%a %d %b %Y}" for d in gone))
@@ -291,7 +290,19 @@ class Calendar:
                           open(self.cache_path, "w", encoding="utf-8"))
             except Exception:
                 pass
+        msgs.append(self.next_news(today))
         return msgs
+
+    def next_news(self, today):
+        """one line with the NEXT date of every report the bot trades: NFP, CPI, PPI and FOMC (soonest first), release time in Nairobi and New York time"""
+        ev = self.events()
+        parts = []
+        for kind in ("NFP", "CPI", "PPI", "FOMC"):
+            nxt = sorted(d for d, k in ev if k == kind and d >= today)
+            if nxt:
+                parts.append((nxt[0], f"{kind} {stamp(et_epoch(nxt[0], *REL_TIME[kind]))}"))
+        parts.sort()
+        return "NEXT NEWS: " + "; ".join(t for _, t in parts) if parts else "NEXT NEWS: no report date left in the calendar - update it"
 
 
 # ------------------------------------------------------------------------------------------------ the plan: chains of candles
@@ -1557,9 +1568,7 @@ def cmd_run(args):
     lst = Listener(cal, net.fetch_page, notify, eng.st)
     log(f"PAPER TRADER started - NO ORDERS ARE PLACED. capital ${eng.equity:.2f}, stake {cfg['stake']:.0%} of {'free cash' if cfg['base'] == 'free' else 'total capital (never more than the free cash)'}, orders {cfg['lead'] // 60} min before each candle, recovery {'10x loss on %s (cap %.0f%%)' % (','.join(cfg['recov_tfs']), cfg['cap'] * 100) if cfg['recovery'] else 'off'}, "
         f"US open {'on' if cfg['open_on'] else 'off'} (a US-open loss is recovered on the {'next US open' if cfg.get('open_self') else ('next hour at %gx' % cfg['xmult'] if cfg.get('open_nx') else 'next daily')}), 4h loss {'recovered on the next US open' if cfg.get('f4_open') else 'taken'}, 6th-hour loss {'recovered on the next US open' if cfg.get('h6_mode') == 'open' else ('taken, no recovery' if cfg.get('h6_mode') == 'none' else 'recovered on the next daily')}, daily candle {('only as news daily / recovery' if cfg.get('dly_x') else 'every day') if cfg['daily_on'] else 'off'} (a lost news daily is recovered on the next US open), cross recovery {'%gx' % cfg['xmult'] if cfg['xrec'] else 'off'}, back-fill {'from ' + cfg['bf_from'] + ' (up to %d days)' % cfg['bf_days'] if cfg['backfill'] else 'off'}. Times are Nairobi time first.")
-    nxt = sorted((d, k) for d, k in cal.events() if d >= et_date(int(time.time())))[:4]
-    for d, k in nxt:
-        log(f"upcoming: {k} {d:%a %d %b} release {stamp(et_epoch(d, *REL_TIME[k]))}")
+    log(cal.next_news(et_date(int(time.time()))))
     stop = threading.Event()
 
     first_tick = threading.Event()
@@ -2397,7 +2406,14 @@ def selftest():
              BLS_RELEASE["CPI"]: "<p>embargoed until 8:30 a.m. (ET) Thursday, December 10, 2026</p>"}
     lst = Listener(Calendar(os.path.join(tmp, "none.json"), os.path.join(tmp, "c2.json")), pages.get, seen.append, {"alerts": []})
     lst.tick(et_epoch(date(2026, 12, 10), 8, 35))
-    assert any("NEW PPI date" in m or "NEW CPI date" in m for m in seen) or any("NOT confirmed" in m for m in seen), seen
+    nn = [m for m in seen if m.startswith("NEXT NEWS:")]
+    assert len(nn) == 1 and all(k in nn[0] for k in ("NFP", "CPI", "PPI", "FOMC")), seen                   # the phone gets the NEXT date of each report, once
+    assert not any("date(s) online, now included" in m for m in seen), seen                               # and no longer the list of newly found dates
+    cal29 = Calendar(os.path.join(tmp, "none29.json"), os.path.join(tmp, "c29.json"))
+    n29 = cal29.next_news(date(2026, 12, 29))
+    pos29 = [n29.index(k) for k in ("NFP Fri 08 Jan", "CPI Wed 13 Jan", "PPI Thu 14 Jan", "FOMC Wed 27 Jan")]
+    assert pos29 == sorted(pos29) and "16:30 Nairobi (08:30 ET)" in n29 and "22:00 Nairobi (14:00 ET)" in n29, n29      # soonest first, Nairobi and New York time
+    assert [m for m in cal29.refresh(lambda u: None, date(2026, 12, 29))][-1].startswith("NEXT NEWS:")          # also when the online pages cannot be read
     assert any("CPI report PUBLISHED" in m for m in seen), seen
     if os.environ.get("VERBOSE"):
         print("\n".join(msgs))
