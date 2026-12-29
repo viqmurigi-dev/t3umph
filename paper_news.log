@@ -837,3 +837,5 @@
 2026-12-29 16:29:49 KE | alive: equity $184.61, 0 trades open, 54 trades so far
 2026-12-29 16:39:49 KE | alive: equity $184.61, 0 trades open, 54 trades so far
 2026-12-29 16:49:49 KE | alive: equity $184.61, 0 trades open, 54 trades so far
+2026-12-29 16:55:01 KE | ORDERS #55 1h US open 29 Dec 2026 (scheduled) candle Tue 29 Dec 17:00 Nairobi (09:00 ET): SPLIT $36.92 into 36.92 Up + 36.92 Down, SELL limits at 55c on both (299s before the open); stake = 20% of free cash $184.61
+2026-12-29 16:55:01 KE | *** TRADE #55 1h US open 29 Dec 2026 (scheduled): orders in, stake $36.92; candle Tue 29 Dec 17:00 Nairobi (09:00 ET)
